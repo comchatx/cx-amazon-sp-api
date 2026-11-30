@@ -51,13 +51,20 @@ The Reports API's own facts (`models/reports-api-model/reports_2021-06-30.json`;
 - `createReport`, `POST /reports/2021-06-30/reports`, takes `reportType` and `marketplaceIds`, both required, and `dataStartTime`, `dataEndTime` and `reportOptions` where the type uses them; it answers a `reportId`. Rate 0.0167 a second, burst 15.
 - `getReport`, `GET /reports/2021-06-30/reports/{reportId}`, answers its `processingStatus`. `IN_QUEUE` and `IN_PROGRESS` have not ended. `DONE` carries a `reportDocumentId`. `FATAL` might carry one, whose document says why the report stopped. `CANCELLED` is a report cancelled before it started, or one Amazon cancelled because it had no data. Rate 2 a second, burst 15.
 - `getReportDocument`, `GET /reports/2021-06-30/documents/{reportDocumentId}`, answers the document's `url` and, where the contents are compressed, `compressionAlgorithm`, `GZIP`. Rate 0.0167 a second, burst 15.
-- `getReports`, `GET /reports/2021-06-30/reports`, lists reports already made; it takes `reportTypes` or a `nextToken`. Rate 0.0222 a second, burst 10. `cancelReport` cancels a report still `IN_QUEUE`.
+- `getReports`, `GET /reports/2021-06-30/reports`, lists reports already made; it takes `reportTypes` or a `nextToken`. Ask it before `createReport`, and use a report that answers the question. Rate 0.0222 a second, burst 10. `cancelReport` cancels a report still `IN_QUEUE`.
 - A report is kept at most 90 days, and `getReport` serves only those created within the last 90 days. A document URL expires after 5 minutes (below).
+- Amazon makes a near real-time FBA report again at most once in 30 minutes, the four All Orders reports excepted, and a daily one at most once in four hours. Some types limit requests too: `GET_AMAZON_FULFILLED_SHIPMENTS_DATA_GENERAL` 12 in 8 hours for the seller's account, Seller Central's included, and `GET_FBA_ESTIMATED_FBA_FEES_TXT_DATA` one a day (FBA Reports).
 - Settlement reports cannot be requested or scheduled: Amazon schedules them, and `getReports` finds them. `GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE_V2` is the settlement report that stays, role Finance and Accounting; `GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE` and `GET_V2_SETTLEMENT_REPORT_DATA_XML` are removed on 2026-11-11 (Settlement Reports; SP-API Deprecation Schedule).
+
+Other money reports, by role (Payment Reports; Tax Reports; Role Mappings for SP-API Types):
+
+- Finance and Accounting: `GET_DATE_RANGE_FINANCIAL_HOLDS_DATA`, the Deferred Transaction Report, the transactions deferred at that moment, up to 10 years in one report; it must be requested in Seller Central's Payments Reports Repository before the Reports API can retrieve it. `GET_REFERRAL_FEE_PREVIEW_REPORT`, asked for at most once in 24 hours (Inventory Reports).
+- Amazon Fulfillment or Pricing: `GET_FBA_STORAGE_FEE_CHARGES_DATA`, `GET_FBA_FULFILLMENT_LONGTERM_STORAGE_FEE_CHARGES_DATA`, `GET_FBA_ESTIMATED_FBA_FEES_TXT_DATA` and `GET_FBA_REIMBURSEMENTS_DATA`.
+- VAT, GST MTR and US sales-tax reports need a restricted tax role, outside the five below (Tax Reports).
 
 The report types the seller's questions come to:
 
-- `GET_MERCHANT_LISTINGS_ALL_DATA`: the seller's listings. One asked for within the hour of another is answered with the same document, so the reports already made come first: `GET /reports/2021-06-30/reports` with `--query reportTypes=GET_MERCHANT_LISTINGS_ALL_DATA`.
+- `GET_MERCHANT_LISTINGS_ALL_DATA`: the seller's listings. One asked for within the hour of another is answered with the same document.
 - `GET_SALES_AND_TRAFFIC_REPORT`: sales and traffic.
 - `GET_BRAND_ANALYTICS_SEARCH_QUERY_PERFORMANCE_REPORT`, the Search Query Performance (SQP) report: `reportOptions.asin` names the ASINs and `reportOptions.reportPeriod` is `WEEK`, `MONTH` or `QUARTER`; `DAY` and `YEAR` end the report `FATAL`. SQP reports run one at a time, about 35 minutes for a week not asked for before, so the next is asked for once the last is `DONE`.
 
@@ -70,7 +77,7 @@ Data Kiosk's own facts (`models/data-kiosk-api-model/dataKiosk_2023-11-15.json`;
 - `getQuery`, `GET /dataKiosk/2023-11-15/queries/{queryId}`, answers the `processingStatus`, with the Reports API's five values. `DONE` carries a `dataDocumentId`, a JSONL document; `FATAL` carries an `errorDocumentId`, a JSON one; `DONE` with neither is a query that found no data. Rate 2 a second, burst 15.
 - `getDocument`, `GET /dataKiosk/2023-11-15/documents/{documentId}`, answers a URL that expires in five minutes. Rate 0.0167 a second, burst 15.
 - How long a query and its documents are kept is the shortest `@resultRetention` among the fields it asks for.
-- Each field requires a role, checked when the query is created. Amazon corrected its word that every dataset needs Brand Analytics: the Sales and Traffic and Vendor Analytics datasets need Brand Analytics, and the Economics dataset needs Selling Partner Insights (Correction: Data Kiosk role requirements).
+- Each field requires a role, checked when the query is created. Amazon corrected its word that every dataset needs Brand Analytics: the Sales and Traffic and Vendor Analytics datasets need Brand Analytics, and the Economics dataset needs Selling Partner Insights, which is not one of the five below (Correction: Data Kiosk role requirements). Role Mappings for SP-API Operations names Brand Analytics alone.
 
 ## The seller's application
 
@@ -78,6 +85,7 @@ The developer application behind the client pair needs five roles: Product Listi
 
 - Finance and Accounting is the one role Amazon's Role Mappings for SP-API Operations names for the Finances API's `listTransactions`.
 - Amazon Fulfillment, of the five, is the one that page names for the Fulfillment Inbound API (v2024-03-20 and v0), the FBA Inbound Eligibility API and the Fulfillment Outbound API (Multi-Channel Fulfillment), except `cancelFulfillmentOrder`, which that page names for Product Listing as well, any one role it names sufficing. Amazon's Role Mappings for SP-API Types names it, of the five, for the report types `GET_LEDGER_DETAIL_VIEW_DATA`, `GET_LEDGER_SUMMARY_VIEW_DATA`, `GET_FBA_INVENTORY_PLANNING_DATA`, `GET_AFN_INVENTORY_DATA`, `GET_FBA_OVERAGE_FEE_CHARGES_DATA`, `GET_FBA_FULFILLMENT_CUSTOMER_SHIPMENT_SALES_DATA` and `GET_SELLER_FEEDBACK_DATA`, the removal feed `POST_FLAT_FILE_FBA_CREATE_REMOVAL` and the `FBA_INVENTORY_AVAILABILITY_CHANGES` notification.
+- `initiatePayout`, `POST /finances/transfers/2024-06-01/payouts`, moves money: it starts a payout to the seller's default deposit method, one for each marketplace and account type in 24 hours, in DE, FR, IT, ES, SE, NL, PL and BE (`models/finances-api-model/transfers_2024-06-01.json`). By Role Mappings for SP-API Operations, Finance and Accounting is enough to call it.
 
 Amazon refuses a path outside the application's roles with a `403`. A role added to the application reaches a store only once the store authorises the application again, which gives a new refresh token (Selling Partner API Roles).
 
