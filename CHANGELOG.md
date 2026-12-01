@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19
+
+- `package.json` no longer states `aspects` for its source, a key nothing reads.
+
 ## 0.1.18
 
 - The door says that reports already made are listed and used before another is asked for, and how often Amazon makes an FBA report again; the money reports and the role each needs, the Deferred Transaction Report's request in Seller Central among them; that Amazon's pages differ on the Economics dataset's role; and that `initiatePayout` moves money.
