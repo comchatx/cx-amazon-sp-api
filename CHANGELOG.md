@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.20
+
+- The door says as facts that a report already made is read with no `createReport`, and that the Deferred Transaction Report is retrieved only once it has been requested in Seller Central.
+
 ## 0.1.19
 
 - `package.json` no longer states `aspects` for its source, a key nothing reads.
