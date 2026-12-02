@@ -69,6 +69,16 @@ it("states Amazon's own qualifications: grantless operations outside the seller 
   expect(DOOR).toMatch(/except `cancelFulfillmentOrder`, which that page names for Product Listing as well/);
 });
 
+it("gives each of the five Brand Analytics report types Amazon lists its own entry, and marks what was observed but not stated by Amazon", () => {
+  const section = /## Brand Analytics reports\n([\s\S]*?)\n## /.exec(DOOR)![1]!;
+  const entries = section.match(/^- `GET_BRAND_ANALYTICS_[A-Z_]+_REPORT`/gm)!.map((entry) => entry.slice(3, -1));
+  expect(entries).toEqual(["GET_BRAND_ANALYTICS_SEARCH_QUERY_PERFORMANCE_REPORT", "GET_BRAND_ANALYTICS_SEARCH_CATALOG_PERFORMANCE_REPORT", "GET_BRAND_ANALYTICS_SEARCH_TERMS_REPORT", "GET_BRAND_ANALYTICS_REPEAT_PURCHASE_REPORT", "GET_BRAND_ANALYTICS_MARKET_BASKET_REPORT"]);
+  const [stated, observed] = section.split("not stated by Amazon:\n");
+  expect(observed).toMatch(/`DAY` or `YEAR`/);
+  expect(observed).toMatch(/about 35 minutes/);
+  expect(stated).not.toMatch(/35 minutes|`YEAR`/);
+});
+
 const HOLDS = { removedWith: ["names"], sells: ["places"] };
 
 it("declares its source in the shape the platform's catalogue reads: each field's label under `label`, each line in English and Chinese", () => {
