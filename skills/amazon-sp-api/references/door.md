@@ -66,7 +66,33 @@ The report types the seller's questions come to:
 
 - `GET_MERCHANT_LISTINGS_ALL_DATA`: the seller's listings. One asked for within the hour of another is answered with the same document.
 - `GET_SALES_AND_TRAFFIC_REPORT`: sales and traffic.
-- `GET_BRAND_ANALYTICS_SEARCH_QUERY_PERFORMANCE_REPORT`, the Search Query Performance (SQP) report: `reportOptions.asin` names the ASINs and `reportOptions.reportPeriod` is `WEEK`, `MONTH` or `QUARTER`; `DAY` and `YEAR` end the report `FATAL`. SQP reports run one at a time, about 35 minutes for a week not asked for before, so the next is asked for once the last is `DONE`.
+- `GET_BRAND_ANALYTICS_SEARCH_QUERY_PERFORMANCE_REPORT`, the Search Query Performance (SQP) report, and the other Brand Analytics reports: below.
+
+## Brand Analytics reports
+
+Amazon's *Analytics Reports* page (https://developer-docs.amazon/sp-api/docs/report-type-values-analytics.md) lists five Brand Analytics report types and, for four of them, the stores each covers. Each type's fields and their definitions are in its schema, `schemas/reports/` in `amzn/selling-partner-api-models`, which the page names. The page's own words are "Requested/scheduled: This report can only be requested" and "Report output type: JSON", for each of the five.
+
+What the five share (Analytics Reports; the five schemas; Role Mappings for SP-API Types):
+
+- The role is Brand Analytics, the one role Role Mappings for SP-API Types names for each, and the seller is registered in Amazon Brand Registry.
+- `reportOptions.reportPeriod` is required. `dataStartTime` and `dataEndTime` are the first and last day of a period, a week running Sunday to Saturday; Amazon ignores the time. The SQP, Search Catalog Performance and Market Basket schemas say other dates end the report `FATAL`.
+- A report covers one marketplace: the SQP, Search Catalog Performance, Repeat Purchase and Market Basket schemas say more than one in `marketplaceIds` fails the report.
+- A period's data is "generally available in Brand Analytics within 72 hours of the close of a given period" (Seller Central help, *Brand Analytics*). The Market Basket and Repeat Purchase help pages each say "The report retains three years of data"; no page gives a depth for SQP or Search Catalog Performance.
+
+Each type:
+
+- `GET_BRAND_ANALYTICS_SEARCH_QUERY_PERFORMANCE_REPORT` (SQP), for sellers only. `reportOptions.asin` is required, a space-separated list of ASINs of at most 200 characters, and `reportOptions.reportPeriod` is `WEEK`, `MONTH` or `QUARTER`; a request covers one period. A row is one ASIN, one query and one period, under `dataByAsin`; there is no brand row. The query's totals (`searchQueryVolume`, `totalQueryImpressionCount`, `totalClickCount`, `totalCartAddCount`, `totalPurchaseCount`) are the same in each ASIN's row, and each `asin…Share` is the ASIN's fraction of the query's total at that stage. `totalClickRate`, `totalCartAddRate` and `totalPurchaseRate` are divided by `searchQueryVolume`. `searchQueryScore` is the query's rank for the ASIN, 1 the highest. The delivery-speed counts are the query's, for any ASIN, at click, cart add and purchase. The queries are the top ones by "overall performance in search results", and the counts "includes organic and Sponsored Products originating from the search results page for all customers. It excludes traffic from widgets on the search page" (Seller Central help, *Search Query Performance dashboard*); no field separates paid from organic, and no page says whether Sponsored Brands or Sponsored Display are counted. The dashboard's Brand view, at most 1,000 queries, is Seller Central's, not the report's.
+- `GET_BRAND_ANALYTICS_SEARCH_CATALOG_PERFORMANCE_REPORT`, for sellers only. `reportOptions.asins` is optional, at most 200 characters; without it, the report covers every ASIN the seller is brand owner for. `reportPeriod` is `WEEK`, `MONTH` or `QUARTER`, and a request covers one period. A row is one ASIN across all queries for one period, with impressions, clicks, cart adds and purchases, each split by same-, one- and two-day delivery message, `searchTrafficSales`, and median prices. `clickRate` is clicks over impressions and `conversionRate` purchases over clicks; "Impressions include sponsored search results". "Each metric value includes organic and Sponsored Products originating from the search results page for all customers. It excludes traffic from widgets on the search page" (Seller Central help, *Search Catalog Performance Dashboard*, https://sellercentral.amazon.com/help/hub/reference/external/GSWQU4LQSP2JH75Z, read 2026-12-02). It has no query totals and no shares.
+- `GET_BRAND_ANALYTICS_SEARCH_TERMS_REPORT`, for sellers and vendors who are also a brand representative. `reportPeriod` is `DAY`, `WEEK`, `MONTH` or `QUARTER`, and a request covers one period. A row is a department and search term with its `searchFrequencyRank`, a rank by how often it is searched, and one of the most-clicked ASINs, with `clickShareRank`, `clickShare` and `conversionShare`, fractions of the term's clicks and conversions in the department. Amazon limits the report to "approximately 12 million items", which "may cause this report to differ from other reporting".
+- `GET_BRAND_ANALYTICS_REPEAT_PURCHASE_REPORT`, for sellers and vendors. `reportPeriod` is `WEEK`, `MONTH` or `QUARTER`, and a request may cover several periods. A row is one of the seller's ASINs with `orders`, `uniqueCustomers`, `repeatCustomersPctTotal`, `repeatPurchaseRevenue` ("Returns are not reflected") and `repeatPurchaseRevenuePctTotal`.
+- `GET_BRAND_ANALYTICS_MARKET_BASKET_REPORT`, for sellers and vendors. `reportPeriod` is `DAY`, `WEEK`, `MONTH` or `QUARTER`, and a request may cover several periods. A row is one of the seller's ASINs with a `purchasedWithAsin` bought in the same order, which may be outside the seller's catalogue, its `purchasedWithRank` and its `combinationPct`.
+
+Amazon's SQP and Search Catalog Performance help pages say "we do not recommend comparing the metric names of data across different dashboards", advertising dashboards among them.
+
+Observed on one United States store on 2026-10-14, not stated by Amazon:
+
+- An SQP `reportPeriod` of `DAY` or `YEAR`, or dates that break the period rule, is accepted by `createReport` and ends the report `FATAL`.
+- SQP reports for one seller run one at a time, about 35 minutes for a week not asked for before, so the next is asked for once the last is `DONE`.
 
 ## Data Kiosk
 
