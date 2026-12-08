@@ -1,6 +1,6 @@
 {
   "name": "cx-amazon-sp-api",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "Checks orders, stock and fees, and edits listings and prices.",
   "license": "MIT",
   "author": "ComChatX",
@@ -68,16 +68,6 @@
         "zh": "检查【SKU】这条 listing 上亚马逊标出的问题，并给出修复方案"
       }
     },
-    "builds": [
-      {
-        "on": "cx-amazon-seller",
-        "need": "optional",
-        "why": {
-          "en": "Tells cx from the start that you sell on Amazon.",
-          "zh": "用于让 cx 从第一条消息起就知道你在亚马逊开店。"
-        }
-      }
-    ],
     "source": {
       "name": "amazon-sp-api",
       "help": "https://developer-docs.amazon/sp-api/docs/self-authorization",

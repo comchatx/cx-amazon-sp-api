@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22
+
+- `comchatx.builds` no longer lists `cx-amazon-seller`: nothing in the package uses it.
+
 ## 0.1.21
 
 - The door gives the five Brand Analytics report types Amazon lists their own facts: who can get each, its periods and options, what a row holds, when a period's data is there, and where each is read. The two SQP behaviours seen on one store and not stated by Amazon are marked so.
