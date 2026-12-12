@@ -53,7 +53,8 @@ export type Ended =
   | { readonly state: "fatal"; readonly reportType: string; readonly reportId: string; readonly words: string; readonly file?: string }
   | { readonly state: "cancelled"; readonly reportType: string; readonly reportId: string }
   | { readonly state: "failed"; readonly reportType: string; readonly reportId?: string; readonly step: string; readonly words: string }
-  | { readonly state: "waiting"; readonly reportType: string; readonly reportId: string; readonly status: string };
+  | { readonly state: "waiting"; readonly reportType: string; readonly reportId: string; readonly status: string }
+  | { readonly state: "stopped"; readonly reportType: string; readonly reportId?: string };
 
 type Report = { readonly reportId: string; readonly reportType: string; readonly marketplaceIds?: readonly string[]; readonly dataStartTime?: string; readonly dataEndTime?: string; readonly createdTime?: string; readonly processingStatus?: string; readonly processingEndTime?: string; readonly reportDocumentId?: string };
 type Answer = { readonly ok: true; readonly body: unknown } | { readonly ok: false; readonly status?: number; readonly words: string };
@@ -87,7 +88,7 @@ export function reportTool(ports: Ports) {
       `Gets Amazon SP-API reports through \`cx raw\`, ${MOST} at most a call, and waits for them together. For each report it reuses one Amazon already made or is making ` +
       "(getReports: the same type and marketplaces, the same dates where dates are given, made in the last 30 minutes where none are, no reportOptions), else asks for it (createReport); " +
       `then polls getReport every ${POLL_MS / 1000} s, and for each one done gets its document, downloads it, ungzips it and leaves Amazon's bytes as they came under raw/${SOURCE}/<date>/, ` +
-      `with its record beside it as <file>.ask.json. It waits ${WAIT_MS / 60_000} minutes at most; a report not done by then is still being made at Amazon, and the same call later finds it. ` +
+      `with its record beside it as <file>.ask.json. It starts no round of polls after ${WAIT_MS / 60_000} minutes, and a round under way then finishes; a report not done by then is still being made at Amazon, and the same call later finds it among the first 100 getReports lists: a dated ask by its dates, an undated one within 30 minutes of the report's creation, one with non-empty reportOptions never. Once stopped, it starts no further request. ` +
       "Each report's line says done and where, fatal with Amazon's words, cancelled (Amazon made none, as when there was no data), failed with the door's words, or still being made.",
     parameters: Params,
     async execute(_id: string, args: Args, signal: AbortSignal | undefined, tree: string) {
@@ -104,6 +105,7 @@ export function line(one: Ended): string {
     case "fatal": return `${one.reportType} ${one.reportId}: fatal: ${one.words}${one.file === undefined ? "" : ` (-> ${one.file})`}`;
     case "cancelled": return `${one.reportType} ${one.reportId}: cancelled: Amazon made no report, as when there was no data`;
     case "failed": return `${one.reportType}${one.reportId === undefined ? "" : ` ${one.reportId}`}: failed at ${one.step}: ${one.words}`;
+    case "stopped": return `${one.reportType}${one.reportId === undefined ? "" : ` ${one.reportId}`}: stopped before it ended`;
     case "waiting": return `${one.reportType} ${one.reportId}: still being made at Amazon (${one.status}) when the wait ended; the same call later finds it`;
   }
 }
@@ -115,6 +117,8 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
   const trail = join(tree, "raw", SOURCE, day(start), `report-${clock(start)}-${new Date(start).toISOString().slice(20, 23)}Z`);
   await mkdir(trail, { recursive: true, mode: 0o700 });
   let calls = 0;
+  // Once the seller stops, nothing more goes out: each request and each download is checked against the signal before it starts.
+  const stopped = (): boolean => signal?.aborted === true;
   /** One request through the door, its reply landed in the call's own folder; what Amazon answered, or the door's words. */
   const ask = async (method: string, path: string, query: readonly [string, string][], body?: unknown): Promise<Answer> => {
     calls += 1;
@@ -151,6 +155,7 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
   const listed: Report[] = [];
   const marketplaces = [...new Set(args.reports.flatMap((one) => one.marketplaceIds))];
   for (let n = 0; n < types.length; n += TYPES_A_CALL) {
+    if (stopped()) break;
     const got = await ask("GET", `${REPORTS}/reports`, [["reportTypes", types.slice(n, n + TYPES_A_CALL).join(",")], ["processingStatuses", "IN_QUEUE,IN_PROGRESS,DONE"], ["marketplaceIds", marketplaces.join(",")], ["pageSize", String(LISTED)]]);
     if (got.ok) listed.push(...((record(got.body)["reports"] as Report[] | undefined) ?? []));
   }
@@ -158,6 +163,7 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
   for (const [n, asked] of args.reports.entries()) {
     const found = match(listed, asked, start, taken);
     if (found !== undefined) { taken.add(found.reportId); ids[n] = { id: found.reportId, how: "reused", ...(found.processingStatus === undefined ? {} : { status: found.processingStatus }) }; continue; }
+    if (stopped()) { ends[n] = { state: "stopped", reportType: asked.reportType }; continue; }
     const made = await ask("POST", `${REPORTS}/reports`, [], {
       reportType: asked.reportType, marketplaceIds: asked.marketplaceIds,
       ...(asked.dataStartTime === undefined ? {} : { dataStartTime: asked.dataStartTime }),
@@ -165,13 +171,13 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
       ...(asked.reportOptions === undefined ? {} : { reportOptions: asked.reportOptions }),
     });
     const id = made.ok ? text(record(made.body)["reportId"]) : undefined;
-    if (id === undefined) ends[n] = { state: "failed", reportType: asked.reportType, step: "createReport", words: made.ok ? "Amazon's answer named no reportId" : made.words };
+    if (id === undefined && stopped()) ends[n] = { state: "stopped", reportType: asked.reportType };
+    else if (id === undefined) ends[n] = { state: "failed", reportType: asked.reportType, step: "createReport", words: made.ok ? "Amazon's answer named no reportId" : made.words };
     else ids[n] = { id, how: "made" };
   }
 
   // Poll every report not ended, together, until each ends or the wait does.
   let wait = FIRST_POLL_MS;
-  const stopped = (): boolean => signal?.aborted === true;
   while (ends.some((one) => one === undefined)) {
     if (stopped() || ports.now() + wait > deadline) break;
     await ports.sleep(wait, signal).catch(() => undefined);
@@ -179,6 +185,7 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
     if (stopped()) break;
     for (const [n, asked] of args.reports.entries()) {
       if (ends[n] !== undefined) continue;
+      if (stopped()) break;
       const { id, how } = ids[n]!;
       const got = await ask("GET", `${REPORTS}/reports/${encodeURIComponent(id)}`, []);
       // A poll Amazon refused, a 429 among them, is no news: the next round asks again.
@@ -189,14 +196,19 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
       else if (report.processingStatus === "CANCELLED") ends[n] = { state: "cancelled", reportType: asked.reportType, reportId: id };
     }
   }
-  return args.reports.map((asked, n) => ends[n] ?? { state: "waiting", reportType: asked.reportType, reportId: ids[n]!.id, status: ids[n]!.status ?? "IN_QUEUE" });
+  return args.reports.map((asked, n) => ends[n] ?? (stopped()
+    ? { state: "stopped", reportType: asked.reportType, ...(ids[n] === undefined ? {} : { reportId: ids[n]!.id }) }
+    : { state: "waiting", reportType: asked.reportType, reportId: ids[n]!.id, status: ids[n]!.status ?? "IN_QUEUE" }));
 
   /** A done or fatal report's document: asked for, downloaded at once, ungzipped, and left with its record. */
   async function fetched(asked: Ask, report: Report, how: "made" | "reused"): Promise<Ended> {
     const base = { reportType: asked.reportType, reportId: report.reportId };
     const fatal = report.processingStatus === "FATAL";
     if (report.reportDocumentId === undefined) return fatal ? { state: "fatal", ...base, words: "Amazon gave no document saying why" } : { state: "failed", ...base, step: "getReport", words: "DONE with no reportDocumentId" };
+    const halted: Ended = { state: "stopped", ...base };
+    if (stopped()) return halted;
     const document = await ask("GET", `${REPORTS}/documents/${encodeURIComponent(report.reportDocumentId)}`, []);
+    if (stopped()) return halted;
     if (!document.ok) return { state: "failed", ...base, step: "getReportDocument", words: document.words };
     const url = text(record(document.body)["url"]);
     const compression = text(record(document.body)["compressionAlgorithm"]);
@@ -204,9 +216,13 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
     let bytes: Buffer;
     try {
       const got = await ports.fetch(url, signal);
+      if (stopped()) return halted;
       if (got.status < 200 || got.status > 299) return { state: "failed", ...base, step: "download", words: `the document's host answered HTTP ${got.status}` };
       bytes = compression === "GZIP" ? gunzipSync(got.bytes) : got.bytes;
-    } catch (error) { return { state: "failed", ...base, step: "download", words: error instanceof Error ? error.message : String(error) }; }
+    } catch (error) {
+      if (stopped()) return halted;
+      return { state: "failed", ...base, step: "download", words: error instanceof Error ? error.message : String(error) };
+    }
     const fetchedAt = ports.now();
     const place = join(tree, "raw", SOURCE, day(fetchedAt));
     await mkdir(place, { recursive: true, mode: 0o700 });

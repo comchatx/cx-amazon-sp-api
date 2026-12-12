@@ -186,5 +186,50 @@ it("takes one to fifteen reports a call, as its schema says", () => {
   expect(MOST).toBe(15);
   const tool = reportTool(world().ports);
   expect(tool.name).toBe(TOOL);
-  expect(tool.description).toMatch(/15 minutes at most/);
+  expect(tool.description).toMatch(/no round of polls after 15 minutes/);
+});
+
+/** Stops the call while the request a `when` names is in flight: that one ends as it would, and nothing goes out after it. */
+async function stopDuring(when: (call: string) => boolean, reports: readonly ReturnType<typeof asked>[]) {
+  const stop = new AbortController();
+  const w = world({ make: () => ({ readyAt: START + 1_000 }) });
+  let at: number | undefined;
+  const mark = (call: string) => { if (at === undefined && when(call)) { at = w.calls.length; stop.abort(); } };
+  const ports: Ports = {
+    ...w.ports,
+    cx: async (args, signal) => { const ran = await w.ports.cx(args, signal); mark(w.calls.at(-1)!); return ran; },
+    fetch: async (url, signal) => { const got = await w.ports.fetch(url, signal); mark(w.calls.at(-1)!); return got; },
+  };
+  const ended = await getReports(ports, tree, { origin: "na", reports: [...reports] }, stop.signal);
+  return { ended, calls: w.calls, at: at! };
+}
+const kept = () => readdirSync(join(tree, "raw", "amazon-sp-api", "2026-12-12")).filter((name) => !name.startsWith("report-"));
+
+it("starts nothing more once stopped during the list, and says each report was stopped", async () => {
+  const { ended, calls, at } = await stopDuring((call) => call === "GET /reports/2021-06-30/reports", [asked("A"), asked("B")]);
+  expect(calls).toHaveLength(at);
+  expect(calls).toEqual(["GET /reports/2021-06-30/reports"]);
+  expect(ended.map(line)).toEqual(["A: stopped before it ended", "B: stopped before it ended"]);
+});
+
+it("starts nothing more once stopped during a create, and names the report the create in flight made", async () => {
+  const { ended, calls, at } = await stopDuring((call) => call.startsWith("POST"), [asked("A"), asked("B"), asked("C")]);
+  expect(calls).toHaveLength(at);
+  expect(calls.filter((call) => call.startsWith("POST"))).toHaveLength(1);
+  expect(ended.map(line)).toEqual(["A made-1: stopped before it ended", "B: stopped before it ended", "C: stopped before it ended"]);
+});
+
+it("starts nothing more once stopped during a poll, not even the done report's document", async () => {
+  const { ended, calls, at } = await stopDuring((call) => call === "GET /reports/2021-06-30/reports/made-1", [asked("A"), asked("B")]);
+  expect(calls).toHaveLength(at);
+  expect(calls.some((call) => call.includes("/documents/"))).toBe(false);
+  expect(ended.map((one) => [one.state, one.reportId])).toEqual([["stopped", "made-1"], ["stopped", "made-2"]]);
+});
+
+it("starts nothing more once stopped during a download, and leaves no file of it", async () => {
+  const { ended, calls, at } = await stopDuring((call) => call.startsWith("fetch "), [asked("A"), asked("B")]);
+  expect(calls).toHaveLength(at);
+  expect(calls.filter((call) => call.startsWith("fetch "))).toHaveLength(1);
+  expect(ended.map((one) => [one.state, one.reportId])).toEqual([["stopped", "made-1"], ["stopped", "made-2"]]);
+  expect(kept()).toEqual([]);
 });
