@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.25
+
+- The report tool gives the system prompt one line: "Get 1 to 15 Amazon SP-API reports in one call, reusing ones Amazon already made." Its description, parameters and behaviour are unchanged.
+- `references/door.md`'s Reports section opens with what `amazon_sp_api_report` does, its lead-in now naming the Reports API's facts below; the facts follow as they were.
+
 ## 0.1.24
 
 - The skill says that a refusal for no working connection means no store is connected, not that the plugin is missing, and where the seller connects one, by the plugin's name in both languages. It no longer says that turning the plugin on in Plugins turns the source on.

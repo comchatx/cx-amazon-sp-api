@@ -111,3 +111,9 @@ it("declares its source in the shape the platform's catalogue reads: each field'
   expect(Object.keys(source.regions)).toEqual(["na", "eu", "fe"]);
   for (const [region, named] of Object.entries(source.regions)) expect(words(named), region).toBe(true);
 });
+
+it("opens the door's Reports with what the report tool does, the Reports API's own facts after it", () => {
+  const reports = DOOR.slice(DOOR.indexOf("## Reports\n"));
+  expect(reports.indexOf("What `amazon_sp_api_report` does with the Reports API's facts below:")).toBeGreaterThan(0);
+  expect(reports.indexOf("What `amazon_sp_api_report` does with the Reports API's facts below:")).toBeLessThan(reports.indexOf("The Reports API's own facts"));
+});
