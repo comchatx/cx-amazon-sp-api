@@ -24,7 +24,11 @@ it("the pinned pi lists the package's skills and templates as its manifest names
   await loader.reload();
   const { skills, diagnostics } = loader.getSkills();
   expect(diagnostics).toEqual([]);
-  expect(manifest.pi).toEqual({ skills: ["./skills"], prompts: ["./prompts"] });
+  expect(manifest.pi).toEqual({ skills: ["./skills"], prompts: ["./prompts"], extensions: ["./extensions/report.ts"] });
+  // Its one extension loads in the pinned pi and registers the report tool, which a helper's session loads as well.
+  const { extensions, errors } = loader.getExtensions();
+  expect(errors).toEqual([]);
+  expect(extensions.flatMap((extension) => [...extension.tools.keys()])).toEqual(["amazon_sp_api_report"]);
   // The Plugins page names a package's skills from its `comchatx` field alone.
   expect(skills.map((skill) => skill.name).sort()).toEqual(Object.keys(manifest.comchatx.skills).sort());
   for (const skill of skills) expect(skill.description.trim(), skill.name).not.toBe("");
@@ -35,14 +39,14 @@ it("the pinned pi lists the package's skills and templates as its manifest names
   for (const prompt of prompts) expect(prompt.description.trim(), prompt.name).not.toBe("");
 });
 
-it("ships its skills, its templates, its READMEs and its license, and nothing else", () => {
+it("ships its skills, its templates, its extension, its READMEs and its license, and nothing else", () => {
   type Packed = { files: { path: string }[] };
   // npm 11 answers a list of packs and npm 12 an object keyed by the package's name.
   const answer = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: ROOT, encoding: "utf8" })) as Packed[] | Record<string, Packed>;
   const packed = Array.isArray(answer) ? answer : Object.values(answer);
-  const shipped = ["skills", "prompts"].flatMap((directory) => walk(join(ROOT, directory)).map((path) => relative(ROOT, path)));
+  const shipped = ["skills", "prompts", "extensions"].flatMap((directory) => walk(join(ROOT, directory)).map((path) => relative(ROOT, path)));
   expect(packed[0]!.files.map((file) => file.path).sort()).toEqual(["LICENSE", "README.md", "README.zh-CN.md", "package.json", ...shipped].sort());
-  expect(manifest.files).toEqual(["skills", "prompts", "README.zh-CN.md"]);
+  expect(manifest.files).toEqual(["skills", "prompts", "extensions", "README.zh-CN.md"]);
 });
 
 const SKILL = readFileSync(join(ROOT, "skills", "amazon-sp-api", "SKILL.md"), "utf8");
