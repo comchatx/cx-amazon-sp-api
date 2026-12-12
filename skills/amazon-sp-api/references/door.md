@@ -56,6 +56,13 @@ The Reports API's own facts (`models/reports-api-model/reports_2021-06-30.json`;
 - Amazon makes a near real-time FBA report again at most once in 30 minutes, the four All Orders reports excepted, and a daily one at most once in four hours. Some types limit requests too: `GET_AMAZON_FULFILLED_SHIPMENTS_DATA_GENERAL` 12 in 8 hours for the seller's account, Seller Central's included, and `GET_FBA_ESTIMATED_FBA_FEES_TXT_DATA` one a day (FBA Reports).
 - Settlement reports cannot be requested or scheduled: Amazon schedules them, and `getReports` finds them. `GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE_V2` is the settlement report that stays, role Finance and Accounting; `GET_V2_SETTLEMENT_REPORT_DATA_FLAT_FILE` and `GET_V2_SETTLEMENT_REPORT_DATA_XML` are removed on 2026-11-11 (Settlement Reports; SP-API Deprecation Schedule).
 
+What `amazon_sp_api_report` does with these facts:
+
+- One `getReports` for every ten types asked lists the reports already made or being made (`IN_QUEUE`, `IN_PROGRESS`, `DONE`). One with the same type and marketplaces is reused where the dates asked are its dates, or, where no dates are asked, where it was created in the last 30 minutes. A done one comes before one still being made, the newest first. A report asked with `reportOptions` is always asked for anew: the list does not say a report's options.
+- The rest are asked for with `createReport`. The tool polls `getReport` for all of them every 15 seconds, the first time 5 seconds after asking; a refused poll, a `429` among them, is asked again the next round.
+- A `DONE` report's document is asked for with `getReportDocument` and downloaded at once from its URL, ungzipped where it is `GZIP`, and kept as it came: `.json` or `.xml` where its bytes start so, else `.txt`, Amazon's tab-separated flat file. A `FATAL` report's document, where it has one, is kept the same way and its words are the line. `CANCELLED` is a report Amazon did not make, as when there was no data.
+- Every reply the call's requests got lands in one folder for the call, `raw/amazon-sp-api/<date>/report-<time>Z/`.
+
 Other money reports, by role (Payment Reports; Tax Reports; Role Mappings for SP-API Types):
 
 - Finance and Accounting: `GET_DATE_RANGE_FINANCIAL_HOLDS_DATA`, the Deferred Transaction Report, the transactions deferred at that moment, up to 10 years in one report; the Reports API retrieves it only once it has been requested in Seller Central's Payments Reports Repository. `GET_REFERRAL_FEE_PREVIEW_REPORT`, asked for at most once in 24 hours (Inventory Reports).

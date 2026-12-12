@@ -37,4 +37,8 @@ A request names at most one; neither reaches Amazon. The Tokens API is the door'
 - A `GET` or `HEAD` with a body, `TRACE`, `CONNECT` and `TRACK` are not sent; a path segment `.` or `..` is refused, as is a character outside URL path characters and `%XX` escapes.
 - A document URL in a reply is the box's own download or upload; Amazon keeps a report or feed document URL alive for 5 minutes.
 
+## Reports
+
+A report is got with the tool `amazon_sp_api_report`, not by hand: one call takes 1 to 15 reports, each its `reportType`, `marketplaceIds` and, where the type uses them, `dataStartTime`, `dataEndTime` and `reportOptions`, with the `origin` region and, where the region holds several stores, the `store`. It reuses a report Amazon already made or is making, else asks for it, waits for all of them together, and lands each one done as Amazon gave it under `raw/amazon-sp-api/<date>/`, its record beside it as `<file>.ask.json`. Every request goes through `cx raw`. It waits 15 minutes at most; a report still being made then is named with its `reportId`, and the same call later finds it. A long batch is a helper's work: the helper has the tool too.
+
 Token steps, rates, reports, roles, scopes and failures: [references/door.md](references/door.md).

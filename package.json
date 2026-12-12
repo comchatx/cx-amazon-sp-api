@@ -1,6 +1,6 @@
 {
   "name": "cx-amazon-sp-api",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "description": "Checks orders, stock and fees, and edits listings and prices.",
   "license": "MIT",
   "author": "ComChatX",
@@ -20,11 +20,15 @@
     ],
     "prompts": [
       "./prompts"
+    ],
+    "extensions": [
+      "./extensions/report.ts"
     ]
   },
   "files": [
     "skills",
     "prompts",
+    "extensions",
     "README.zh-CN.md"
   ],
   "scripts": {
@@ -157,9 +161,10 @@
     "cx-sources": "^0.1.3"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "1.4.0",
-    "@earendil-works/pi-coding-agent": "1.4.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-coding-agent": "1.8.0",
     "@types/node": "26.2.0",
+    "typebox": "1.3.27",
     "typescript": "7.0.2",
     "vitest": "4.1.11"
   }
