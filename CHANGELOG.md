@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.24
+
+- The skill says that a refusal for no working connection means no store is connected, not that the plugin is missing, and where the seller connects one, by the plugin's name in both languages. It no longer says that turning the plugin on in Plugins turns the source on.
+
 ## 0.1.23
 
 - A tool, `amazon_sp_api_report`, gets 1 to 15 Amazon reports in one call through `cx raw`: it reuses a report already made or being made, asks for the rest, polls them together and starts no round after 15 minutes, and keeps each document as Amazon gave it with its record beside it. Once stopped, it starts no further request. The skill and `references/door.md` say how.
