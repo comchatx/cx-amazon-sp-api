@@ -2,7 +2,7 @@
 
 ## 0.1.23
 
-- A tool, `amazon_sp_api_report`, gets 1 to 15 Amazon reports in one call through `cx raw`: it reuses a report already made or being made, asks for the rest, waits for them together for 15 minutes at most, and keeps each document as Amazon gave it with its record beside it. Once stopped, it starts no further request. The skill and `references/door.md` say how.
+- A tool, `amazon_sp_api_report`, gets 1 to 15 Amazon reports in one call through `cx raw`: it reuses a report already made or being made, asks for the rest, polls them together and starts no round after 15 minutes, and keeps each document as Amazon gave it with its record beside it. Once stopped, it starts no further request. The skill and `references/door.md` say how.
 - The pinned pi is 1.8.0, the box's.
 
 ## 0.1.22

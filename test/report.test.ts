@@ -150,7 +150,7 @@ it("stops waiting at 15 minutes and says each report is still being made; the sa
   const first = await getReports(w.ports, tree, { origin: "na", reports: [asked("SLOW")] }, undefined);
   expect(first[0]).toMatchObject({ state: "waiting", reportId: "made-1" });
   expect(w.at() - START).toBeLessThanOrEqual(WAIT_MS);
-  expect(line(first[0]!)).toMatch(/still being made at Amazon \(IN_PROGRESS\) when the wait ended; the same call later finds it/);
+  expect(line(first[0]!)).toBe("SLOW made-1: still being made at Amazon (IN_PROGRESS) when the wait ended; a later call finds it within 30 minutes of its creation, among the first 100 reports getReports lists");
   await w.ports.sleep(5 * 60_000, undefined);
   const again = await getReports(w.ports, tree, { origin: "na", reports: [asked("SLOW")] }, undefined);
   expect(again[0]).toMatchObject({ state: "done", reportId: "made-1", how: "reused" });
@@ -226,10 +226,38 @@ it("starts nothing more once stopped during a poll, not even the done report's d
   expect(ended.map((one) => [one.state, one.reportId])).toEqual([["stopped", "made-1"], ["stopped", "made-2"]]);
 });
 
-it("starts nothing more once stopped during a download, and leaves no file of it", async () => {
+it("keeps a document already downloaded when stopped, and starts nothing more", async () => {
   const { ended, calls, at } = await stopDuring((call) => call.startsWith("fetch "), [asked("A"), asked("B")]);
   expect(calls).toHaveLength(at);
   expect(calls.filter((call) => call.startsWith("fetch "))).toHaveLength(1);
-  expect(ended.map((one) => [one.state, one.reportId])).toEqual([["stopped", "made-1"], ["stopped", "made-2"]]);
+  expect(ended.map((one) => [one.state, one.reportId])).toEqual([["done", "made-1"], ["stopped", "made-2"]]);
+  expect(kept()).toHaveLength(2);
+});
+
+it("leaves no file of a download the stop cut short", async () => {
+  const stop = new AbortController();
+  const w = world({ make: () => ({ readyAt: START + 1_000 }) });
+  const ports: Ports = { ...w.ports, fetch: async (url) => { w.calls.push(`fetch ${url}`); stop.abort(); throw new Error("This operation was aborted"); } };
+  const ended = await getReports(ports, tree, { origin: "na", reports: [asked("A")] }, stop.signal);
+  expect(ended.map(line)).toEqual(["A made-1: stopped before it ended"]);
+  expect(w.calls.at(-1)).toMatch(/^fetch /);
   expect(kept()).toEqual([]);
+});
+
+it("looks at the stop as the last step before a request goes out: one that lands while a create's body is written sends nothing", async () => {
+  const stop = new AbortController();
+  const w = world();
+  // The stop lands as the list's reply is read, before the create's body file is written and awaited.
+  const ports: Ports = { ...w.ports, read: async (file) => { const text = await w.ports.read(file); if (file.endsWith("-get-reports-2021-06-30-reports.json")) stop.abort(); return text; } };
+  const ended = await getReports(ports, tree, { origin: "na", reports: [asked("A")] }, stop.signal);
+  expect(w.calls).toEqual(["GET /reports/2021-06-30/reports"]);
+  expect(ended.map(line)).toEqual(["A: stopped before it ended"]);
+  const trail = readdirSync(join(tree, "raw", "amazon-sp-api", "2026-12-12")).find((name) => name.startsWith("report-"))!;
+  expect(readdirSync(join(tree, "raw", "amazon-sp-api", "2026-12-12", trail)).some((name) => name.endsWith(".body"))).toBe(true);
+});
+
+it("says how a report still being made is got later, by what was asked", () => {
+  const waiting = (found: "dated" | "undated" | "options") => line({ state: "waiting", reportType: "T", reportId: "r1", status: "IN_PROGRESS", found });
+  expect(waiting("dated")).toMatch(/a later call with the same dates finds it, among the first 100 reports getReports lists$/);
+  expect(waiting("options")).toMatch(/a later call asks for a new one, since reports asked with options are not reused; read this one by its reportId with `cx raw amazon-sp-api`/);
 });
