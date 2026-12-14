@@ -3,7 +3,7 @@ name: amazon-sp-api
 description: The seller's own Amazon selling account through Amazon's Selling Partner API (SP-API) — orders, listings, inventory, reports, feeds, finances and every other operation Amazon's reference lists, read and write, in each region the seller authorised. Use before the first call that reads or changes the seller's own Amazon account. Needs cx-sources; if no cx-sources skill is listed, it is not installed, and the seller installs it in Plugins.
 ---
 
-Amazon SP-API is an open door through `cx raw`; read cx-sources first. The door carries any method, path, query, header and body to the origin the request names, attaches the seller's token, and lands Amazon's reply as Amazon gave it, at no charge. If Amazon SP-API is off, the seller turns its plugin on in Plugins.
+Amazon SP-API is an open door through `cx raw`; read cx-sources first. The door carries any method, path, query, header and body to the origin the request names, attaches the seller's token, and lands Amazon's reply as Amazon gave it, at no charge. A refusal `out_of_scope` saying the source has no working connection means no store is connected, not that the plugin is missing: the seller connects one on the Settings (设置) tab of 亚马逊卖家接口 (Amazon SP-API) in Plugins (插件).
 
 ```sh
 cx raw amazon-sp-api --origin https://sellingpartnerapi-na.amazon.com --method GET --path /orders/2026-01-01/orders --query marketplaceIds=ATVPDKIKX0DER --query createdAfter=2026-10-01T00:00:00Z

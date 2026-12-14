@@ -7,7 +7,7 @@ import { DefaultResourceLoader, SettingsManager } from "@earendil-works/pi-codin
 import { afterEach, expect, it } from "vitest";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { pi: unknown; files: unknown; comchatx: { skills: Record<string, unknown>; prompts: Record<string, unknown> } };
+const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { pi: unknown; files: unknown; comchatx: { name: string; nameZh: string; skills: Record<string, unknown>; prompts: Record<string, unknown> } };
 const scratches: string[] = [];
 afterEach(() => { for (const scratch of scratches.splice(0)) rmSync(scratch, { recursive: true, force: true }); });
 
@@ -51,6 +51,13 @@ it("ships its skills, its templates, its extension, its READMEs and its license,
 
 const SKILL = readFileSync(join(ROOT, "skills", "amazon-sp-api", "SKILL.md"), "utf8");
 const DOOR = readFileSync(join(ROOT, "skills", "amazon-sp-api", "references", "door.md"), "utf8");
+
+it("says a refusal for no working connection means no store is connected, naming the plugin by both its names", () => {
+  const sentence = SKILL.split("\n")[5]!;
+  expect(sentence).not.toMatch(/If Amazon SP-API is off, the seller turns its plugin on in Plugins\./);
+  expect(sentence).toMatch(/A refusal `out_of_scope` saying the source has no working connection means no store is connected, not that the plugin is missing/);
+  expect(sentence).toContain(`${manifest.comchatx.nameZh} (${manifest.comchatx.name})`);
+});
 
 it("names the five roles the developer application needs, Amazon Fulfillment among them", () => {
   const listed = /needs (\w+) roles: ([^.]+)\./.exec(DOOR);
