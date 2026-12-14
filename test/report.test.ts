@@ -261,3 +261,8 @@ it("says how a report still being made is got later, by what was asked", () => {
   expect(waiting("dated")).toMatch(/a later call with the same dates finds it, among the first 100 reports getReports lists$/);
   expect(waiting("options")).toMatch(/a later call asks for a new one, since reports asked with options are not reused; read this one by its reportId with `cx raw amazon-sp-api`/);
 });
+
+it("gives the system prompt one line saying what the tool gets", () => {
+  const tool = reportTool({} as Ports);
+  expect(tool.promptSnippet).toBe("Get 1 to 15 Amazon SP-API reports in one call, reusing ones Amazon already made.");
+});

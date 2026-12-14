@@ -84,6 +84,7 @@ export function reportTool(ports: Ports) {
   return {
     name: TOOL,
     label: "Amazon report",
+    promptSnippet: "Get 1 to 15 Amazon SP-API reports in one call, reusing ones Amazon already made.",
     description:
       `Gets Amazon SP-API reports through \`cx raw\`, ${MOST} at most a call, and waits for them together. For each report it reuses one Amazon already made or is making ` +
       "(getReports: the same type and marketplaces, the same dates where dates are given, made in the last 30 minutes where none are, no non-empty reportOptions), else asks for it (createReport); " +
