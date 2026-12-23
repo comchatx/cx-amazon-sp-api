@@ -117,3 +117,12 @@ it("opens the door's Reports with what the report tool does, the Reports API's o
   expect(reports.indexOf("What `amazon_sp_api_report` does with the Reports API's facts below:")).toBeGreaterThan(0);
   expect(reports.indexOf("What `amazon_sp_api_report` does with the Reports API's facts below:")).toBeLessThan(reports.indexOf("The Reports API's own facts"));
 });
+
+it("names the call that lists a store's listings, as Amazon's model has it: its path, its page, its limit, and the report that can be older", () => {
+  const listings = SKILL.slice(SKILL.indexOf("## The listings a store has\n"), SKILL.indexOf("## Reports\n"));
+  // models/listings-items-api-model/listingsItems_2021-08-01.json: pageSize's maximum is 20; "the maximum number of items (SKUs) that can be returned and paged through is 1000".
+  const example = /```sh\n(.+)\n```/.exec(listings)![1]!;
+  expect(/--path (\S+)/.exec(example)![1]).toBe("/listings/2021-08-01/items/<sellerId>");
+  expect([...example.matchAll(/--query (\w+)=/g)].map((one) => one[1])).toEqual(["marketplaceIds", "pageSize"]);
+  for (const said of ["`searchListingsItems` (2021-08-01)", "`BUYABLE`", "A page holds at most 20", "at most 1,000 can be paged through", "`GET_MERCHANT_LISTINGS_ALL_DATA`, can be an hour or more old"]) expect(listings).toContain(said);
+});

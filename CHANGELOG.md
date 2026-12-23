@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.26
+
+- The skill names the call that lists a store's listings in its reply, `searchListingsItems`, with an example line, its pages and its limit of 1,000, beside the listings report, which can be an hour or more old.
+
 ## 0.1.25
 
 - The report tool gives the system prompt one line: "Get 1 to 15 Amazon SP-API reports in one call, reusing ones Amazon already made." Its description, parameters and behaviour are unchanged.
