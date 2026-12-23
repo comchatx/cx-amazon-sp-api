@@ -126,3 +126,10 @@ it("names the call that lists a store's listings, as Amazon's model has it: its 
   expect([...example.matchAll(/--query (\w+)=/g)].map((one) => one[1])).toEqual(["marketplaceIds", "pageSize"]);
   for (const said of ["`searchListingsItems` (2021-08-01)", "`BUYABLE`", "A page holds at most 20", "at most 1,000 can be paged through", "`GET_MERCHANT_LISTINGS_ALL_DATA`, can be an hour or more old"]) expect(listings).toContain(said);
 });
+
+it("the skill says how Amazon keeps an offer's minimum price, that accepted is not changed, and that it is no lock; its example is a patch as Amazon takes one", () => {
+  const part = SKILL.slice(SKILL.indexOf("## An offer's minimum price\n"), SKILL.indexOf("## Reports\n"));
+  for (const said of ["one for each marketplace, currency and audience", "the product type definition says whether a listing has it", "issue `19037`, an `ERROR`", "accepted is not yet changed", "can make the listing inactive", "Whoever may change the price may change or clear it."]) expect(part).toContain(said);
+  const [offer, ...more] = (JSON.parse(/```json\n(.+)\n```/.exec(part)![1]!) as { value: Record<string, unknown>[] }).value;
+  expect([more.length, Object.keys(offer!)]).toEqual([0, ["marketplace_id", "currency", "audience", "minimum_seller_allowed_price"]]);
+});
