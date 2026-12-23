@@ -37,6 +37,16 @@ A request names at most one; neither reaches Amazon. The Tokens API is the door'
 - A `GET` or `HEAD` with a body, `TRACE`, `CONNECT` and `TRACK` are not sent; a path segment `.` or `..` is refused, as is a character outside URL path characters and `%XX` escapes.
 - A document URL in a reply is the box's own download or upload; Amazon keeps a report or feed document URL alive for 5 minutes.
 
+## The listings a store has
+
+The Listings Items API's `searchListingsItems` (2021-08-01) lists the seller's listings in the reply itself, each with its `status`: `BUYABLE` where shoppers can buy it. The listings report, `GET_MERCHANT_LISTINGS_ALL_DATA`, can be an hour or more old.
+
+```sh
+cx raw amazon-sp-api --origin https://sellingpartnerapi-na.amazon.com --method GET --path /listings/2021-08-01/items/<sellerId> --query marketplaceIds=ATVPDKIKX0DER --query pageSize=20
+```
+
+A page holds at most 20; `pagination.nextToken` goes back as `--query pageToken=`. `numberOfResults` counts them all, and at most 1,000 can be paged through; `createdAfter` and `createdBefore` narrow a longer list.
+
 ## Reports
 
 The tool `amazon_sp_api_report` gets reports: one call takes 1 to 15 reports, each its `reportType`, `marketplaceIds` and, where the type uses them, `dataStartTime`, `dataEndTime` and `reportOptions`, with the `origin` region and, where the region holds several stores, the `store`. It reuses a report Amazon already made or is making, else asks for it, waits for all of them together, and lands each one done as Amazon gave it under `raw/amazon-sp-api/<date>/`, its record beside it as `<file>.ask.json`. Every request to Amazon's API goes through `cx raw`; each document is then downloaded from the URL Amazon's reply names. It starts no round of polls after 15 minutes, and the round under way then finishes, however long its requests take. A report still being made then is named with its `reportId`. A later call finds it among the first 100 reports `getReports` lists: a dated ask by its dates, an undated one only within 30 minutes of the report's creation; one with non-empty `reportOptions` is not found, and is read by its `reportId` with `cx raw`, since asking again makes a new one. Once the call is stopped it starts no further request or download; a document already downloaded is kept, and each report not ended is named stopped. A helper has the tool too.
