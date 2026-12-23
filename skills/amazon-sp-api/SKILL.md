@@ -47,6 +47,18 @@ cx raw amazon-sp-api --origin https://sellingpartnerapi-na.amazon.com --method G
 
 A page holds at most 20; `pagination.nextToken` goes back as `--query pageToken=`. `numberOfResults` counts them all, and at most 1,000 can be paged through; `createdAfter` and `createdBefore` narrow a longer list.
 
+## An offer's minimum price
+
+Amazon keeps a minimum price for an offer, `minimum_seller_allowed_price` in the listing's `purchasable_offer`, one for each marketplace, currency and audience; the product type definition says whether a listing has it. `patchListingsItem` with `op: "merge"` changes it alone, and `null` in its place clears it:
+
+```json
+{"op":"merge","path":"/attributes/purchasable_offer","value":[{"marketplace_id":"ATVPDKIKX0DER","currency":"USD","audience":"ALL","minimum_seller_allowed_price":[{"schedule":[{"value_with_tax":24}]}]}]}
+```
+
+- A price below it fails with issue `19037`, an `ERROR`, and the listing is not updated. `mode=VALIDATION_PREVIEW` returns that issue before anything is changed; it can also come after a request was accepted, so accepted is not yet changed, and `getListingsItem` with `includedData=issues` shows it.
+- A price set below it by hand in Seller Central can make the listing inactive.
+- Whoever may change the price may change or clear it.
+
 ## Reports
 
 The tool `amazon_sp_api_report` gets reports: one call takes 1 to 15 reports, each its `reportType`, `marketplaceIds` and, where the type uses them, `dataStartTime`, `dataEndTime` and `reportOptions`, with the `origin` region and, where the region holds several stores, the `store`. It reuses a report Amazon already made or is making, else asks for it, waits for all of them together, and lands each one done as Amazon gave it under `raw/amazon-sp-api/<date>/`, its record beside it as `<file>.ask.json`. Every request to Amazon's API goes through `cx raw`; each document is then downloaded from the URL Amazon's reply names. It starts no round of polls after 15 minutes, and the round under way then finishes, however long its requests take. A report still being made then is named with its `reportId`. A later call finds it among the first 100 reports `getReports` lists: a dated ask by its dates, an undated one only within 30 minutes of the report's creation; one with non-empty `reportOptions` is not found, and is read by its `reportId` with `cx raw`, since asking again makes a new one. Once the call is stopped it starts no further request or download; a document already downloaded is kept, and each report not ended is named stopped. A helper has the tool too.
