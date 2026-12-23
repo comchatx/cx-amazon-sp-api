@@ -44,6 +44,8 @@ An id in a path is one read from a reply or named by the seller, never one made 
 
 `getPricing`, `GET /products/pricing/v0/price`, requires `MarketplaceId` and `ItemType`, `Asin` or `Sku`, with up to twenty `Asins` or `Skus` to match (`models/product-pricing-api-model/productPricingV0.json`). Its model documents a `400` for missing or invalid parameters, yet a query with `ItemType` left out or naming another value was answered `404` `NotFound`, "The requested resource doesn't exist.", on a live store on 2026-10-14: that 404 says the query was written wrong, not that the item is missing.
 
+`getFeaturedOfferExpectedPriceBatch`, `POST /batches/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, answers up to 40 of the seller's SKUs in one request, and Amazon's stated rate is one request every 30 seconds, burst 1. Each entry in `requests` holds `uri` `/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, `method` `GET`, `marketplaceId` and `sku` (`models/product-pricing-api-model/productPricing_2022-05-01.json`).
+
 ## Reports
 
 What `amazon_sp_api_report` does with the Reports API's facts below:
@@ -120,7 +122,7 @@ The developer application behind the client pair needs five roles: Product Listi
 - Amazon Fulfillment, of the five, is the one that page names for the Fulfillment Inbound API (v2024-03-20 and v0), the FBA Inbound Eligibility API and the Fulfillment Outbound API (Multi-Channel Fulfillment), except `cancelFulfillmentOrder`, which that page names for Product Listing as well, any one role it names sufficing. Amazon's Role Mappings for SP-API Types names it, of the five, for the report types `GET_LEDGER_DETAIL_VIEW_DATA`, `GET_LEDGER_SUMMARY_VIEW_DATA`, `GET_FBA_INVENTORY_PLANNING_DATA`, `GET_AFN_INVENTORY_DATA`, `GET_FBA_OVERAGE_FEE_CHARGES_DATA`, `GET_FBA_FULFILLMENT_CUSTOMER_SHIPMENT_SALES_DATA` and `GET_SELLER_FEEDBACK_DATA`, the removal feed `POST_FLAT_FILE_FBA_CREATE_REMOVAL` and the `FBA_INVENTORY_AVAILABILITY_CHANGES` notification.
 - `initiatePayout`, `POST /finances/transfers/2024-06-01/payouts`, moves money: it starts a payout to the seller's default deposit method, one for each marketplace and account type in 24 hours, in DE, FR, IT, ES, SE, NL, PL and BE (`models/finances-api-model/transfers_2024-06-01.json`). By Role Mappings for SP-API Operations, Finance and Accounting is enough to call it.
 
-Amazon refuses a path outside the application's roles with a `403`. A role added to the application reaches a store only once the store authorises the application again, which gives a new refresh token (Selling Partner API Roles).
+Amazon refuses a path outside the application's roles with a `403`, and names an invalid request path among a `403`'s possible reasons too, so a `403` alone does not show that a role is missing (Resolve Common HTTP and Authorization Error Codes). A role added to the application reaches a store only once the store authorises the application again, which gives a new refresh token (Selling Partner API Roles).
 
 The door has no sandbox default and no write switch: a call goes to the origin it names, production or sandbox, and a change is sent as a read is.
 
