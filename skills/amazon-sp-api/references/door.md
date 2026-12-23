@@ -44,7 +44,7 @@ An id in a path is one read from a reply or named by the seller, never one made 
 
 `getPricing`, `GET /products/pricing/v0/price`, requires `MarketplaceId` and `ItemType`, `Asin` or `Sku`, with up to twenty `Asins` or `Skus` to match (`models/product-pricing-api-model/productPricingV0.json`). Its model documents a `400` for missing or invalid parameters, yet a query with `ItemType` left out or naming another value was answered `404` `NotFound`, "The requested resource doesn't exist.", on a live store on 2026-10-14: that 404 says the query was written wrong, not that the item is missing.
 
-`getFeaturedOfferExpectedPriceBatch`, `POST /batches/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, answers up to 40 of the seller's SKUs in one request, and Amazon's stated rate is one request every 30 seconds, burst 1. Each entry in `requests` holds `uri` `/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, `method` `GET`, `marketplaceId` and `sku` (`models/product-pricing-api-model/productPricing_2022-05-01.json`).
+`getFeaturedOfferExpectedPriceBatch`, `POST /batches/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, answers up to 40 of the seller's SKUs in one request. Amazon's default is 0.033 requests per second (about one every 30 seconds), burst 1. Each entry in `requests` holds `uri` `/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, `method` `GET`, `marketplaceId` and `sku` (`models/product-pricing-api-model/productPricing_2022-05-01.json`).
 
 ## Reports
 
