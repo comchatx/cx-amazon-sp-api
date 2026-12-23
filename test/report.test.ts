@@ -174,14 +174,15 @@ it("takes a poll Amazon refused as no news, and asks again the next round", asyn
   expect(ended[0]).toMatchObject({ state: "waiting", status: "IN_QUEUE" });
 });
 
-it("asks again for a report Amazon had no room for, while those it took are fetched, and asks none of the rest meanwhile", async () => {
+it("asks again for a report Amazon had no room for, while those it took are fetched, each at its own time", async () => {
   // Three in five minutes, as Amazon takes the Sales and Traffic report.
   const taken: number[] = [];
   const w = world({ make: () => ({ readyAt: START }), postStatus: (now) => { if (taken.filter((at) => now - at < 300_000).length >= 3) return 429; taken.push(now); return undefined; } });
   const ended = await getReports(w.ports, tree, { origin: "na", reports: ["A", "B", "C", "D", "E"].map((type) => asked(type)) }, undefined);
   expect(ended.map((one) => one.state)).toEqual(["done", "done", "done", "done", "done"]);
   expect(w.at() - START).toBeLessThan(300_000 + AGAIN_MS + 3 * POLL_MS);
-  expect(w.calls.filter((one) => one.startsWith("POST")).length).toBeLessThanOrEqual(5 + 300_000 / AGAIN_MS);
+  // Three taken at once; the two refused, each 20 seconds after its last asking at the soonest.
+  expect(w.calls.filter((one) => one.startsWith("POST")).length).toBeLessThanOrEqual(5 + 2 * 300_000 / AGAIN_MS);
 });
 
 it("waits as long after a 429 as its caller says, and names the 429 where Amazon never has room", async () => {
@@ -189,7 +190,27 @@ it("waits as long after a 429 as its caller says, and names the 429 where Amazon
   const ended = await getReports({ ...w.ports, again: 330_000 }, tree, { origin: "na", reports: [asked("T"), asked("U")] }, undefined);
   expect(ended).toMatchObject([{ state: "failed", step: "createReport", status: 429 }, { state: "failed", step: "createReport", status: 429 }]);
   expect(w.at() - START).toBeLessThanOrEqual(WAIT_MS);
-  expect(w.calls.filter((one) => one.startsWith("POST"))).toHaveLength(3);
+  expect(w.calls.filter((one) => one.startsWith("POST"))).toHaveLength(2 * 3);
+});
+
+it("lets a 429 on one report hold up the reports of its type alone", async () => {
+  let posts = 0;
+  const w = world({ make: () => ({ readyAt: START }), postStatus: () => (posts++ === 1 ? undefined : 429) });
+  const same = world({ postStatus: () => 429 });
+  const ended = await getReports(w.ports, tree, { origin: "na", reports: [asked("FULL"), asked("FREE")] }, undefined);
+  expect(ended).toMatchObject([{ state: "failed", status: 429 }, { state: "done", reportType: "FREE" }]);
+  // Two of one type: the first alone is asked for while its type is refused, and each says so.
+  const both = await getReports({ ...same.ports, again: 330_000 }, mkdtempSync(join(tree, "same-")), { origin: "na", reports: [asked("FULL"), asked("FULL")] }, undefined);
+  expect([both.map((one) => one.state === "failed" && one.status), same.calls.filter((one) => one.startsWith("POST")).length]).toEqual([[429, 429], 3]);
+});
+
+it("never hands over a Sales and Traffic report made for another ask: the list does not say its options", async () => {
+  const type = "GET_SALES_AND_TRAFFIC_REPORT", dates = { dataStartTime: "2026-12-10T00:00:00Z", dataEndTime: "2026-12-10T23:59:59Z" };
+  const daily = { reportId: "daily", reportType: type, marketplaceIds: ["ATVPDKIKX0DER"], createdTime: new Date(START - 60_000).toISOString(), readyAt: START - 30_000, ...dates };
+  for (const more of [{}, dates]) {
+    const w = world({ listed: [daily], make: () => ({ readyAt: START }) });
+    expect((await getReports(w.ports, mkdtempSync(join(tree, "one-")), { origin: "na", reports: [asked(type, more)] }, undefined))[0]).toMatchObject({ state: "done", reportId: "made-1", how: "made" });
+  }
 });
 
 it("returns Amazon's refusal at once with its status, and the other reports go on", async () => {
@@ -292,7 +313,7 @@ it("looks at the stop as the last step before a request goes out: one that lands
 it("says how a report still being made is got later, by what was asked", () => {
   const waiting = (found: "dated" | "undated" | "options") => line({ state: "waiting", reportType: "T", reportId: "r1", status: "IN_PROGRESS", found });
   expect(waiting("dated")).toMatch(/a later call with the same dates finds it, among the first 100 reports getReports lists$/);
-  expect(waiting("options")).toMatch(/a later call asks for a new one, since reports asked with options are not reused; read this one by its reportId with `cx raw amazon-sp-api`/);
+  expect(waiting("options")).toMatch(/a later call asks for a new one, since Amazon's list does not say with which options a report was asked; read this one by its reportId with `cx raw amazon-sp-api`/);
 });
 
 it("gives the system prompt one line saying what the tool gets", () => {

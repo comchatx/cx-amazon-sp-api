@@ -4,7 +4,8 @@
 
 - The skill says how Amazon keeps an offer's own minimum price: where it stands, how it is changed alone and cleared, that a price below it fails with issue 19037, before or after the request is accepted, and that a price set below it by hand can make the listing inactive.
 - `references/door.md` gives the path of `getFeaturedOfferExpectedPriceBatch`, its 40 SKUs a request and its rate, and says that a `403` can also mean a wrong path, not only a missing role.
-- `amazon_sp_api_report` waits out a `429`: a report Amazon had no room for is asked for again every 20 seconds until the call's 15 minutes end, and so is a document. The call failed that report at once before. A report Amazon refused is returned with the HTTP status.
+- `amazon_sp_api_report` waits out a `429`: a report Amazon had no room for is asked for again, 20 seconds later at the soonest, until the call's 15 minutes end, while those of other types go on; a document at the next round. The call failed that report at once before. A report Amazon refused is returned with the HTTP status.
+- `amazon_sp_api_report` always asks Amazon for a new Sales and Traffic report. Amazon's list does not say whether one it already made is by day or by month, by parent or by child ASIN, so one made for something else could be handed over.
 
 ## 0.1.26
 
