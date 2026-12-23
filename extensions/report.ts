@@ -17,10 +17,12 @@ export const FRESH_MS = 30 * 60_000;
 /** The first poll after the reports are asked for, then each after; 15 reports a round stays under `getReport`'s 2 a second. */
 export const FIRST_POLL_MS = 5_000;
 export const POLL_MS = 15_000;
+/** How long after a `429` a report is asked for again, where `Ports` says no other time. */
+export const AGAIN_MS = 20_000;
 const LISTED = 100;
 const TYPES_A_CALL = 10;
 
-const ORIGINS = { na: "https://sellingpartnerapi-na.amazon.com", eu: "https://sellingpartnerapi-eu.amazon.com", fe: "https://sellingpartnerapi-fe.amazon.com" } as const;
+export const ORIGINS = { na: "https://sellingpartnerapi-na.amazon.com", eu: "https://sellingpartnerapi-eu.amazon.com", fe: "https://sellingpartnerapi-fe.amazon.com" } as const;
 
 const Asked = Type.Object({
   reportType: Type.String({ description: "Amazon's report type, as `GET_FBA_INVENTORY_PLANNING_DATA`." }),
@@ -45,6 +47,8 @@ export type Ports = {
   readonly now: () => number;
   readonly sleep: (ms: number, signal: AbortSignal | undefined) => Promise<void>;
   readonly read: (file: string) => Promise<string>;
+  /** Milliseconds from a `429` to the next asking: a caller that gives way to others of the same store waits longer than they do. */
+  readonly again?: number;
 };
 
 /** How one report ended, as the model reads it. */
@@ -52,7 +56,7 @@ export type Ended =
   | { readonly state: "done"; readonly reportType: string; readonly reportId: string; readonly how: "made" | "reused"; readonly file: string; readonly bytes: number; readonly createdTime?: string; readonly processingEndTime?: string }
   | { readonly state: "fatal"; readonly reportType: string; readonly reportId: string; readonly words: string; readonly file?: string }
   | { readonly state: "cancelled"; readonly reportType: string; readonly reportId: string }
-  | { readonly state: "failed"; readonly reportType: string; readonly reportId?: string; readonly step: string; readonly words: string }
+  | { readonly state: "failed"; readonly reportType: string; readonly reportId?: string; readonly step: string; readonly words: string; readonly status?: number }
   | { readonly state: "waiting"; readonly reportType: string; readonly reportId: string; readonly status: string; readonly found: "dated" | "undated" | "options" }
   | { readonly state: "stopped"; readonly reportType: string; readonly reportId?: string };
 
@@ -87,7 +91,7 @@ export function reportTool(ports: Ports) {
     promptSnippet: "Get 1 to 15 Amazon SP-API reports in one call, reusing ones Amazon already made.",
     description:
       `Gets Amazon SP-API reports through \`cx raw\`, ${MOST} at most a call, and waits for them together. For each report it reuses one Amazon already made or is making ` +
-      "(getReports: the same type and marketplaces, the same dates where dates are given, made in the last 30 minutes where none are, no non-empty reportOptions), else asks for it (createReport); " +
+      "(getReports: the same type and marketplaces, the same dates where dates are given, made in the last 30 minutes where none are, no non-empty reportOptions), else asks for it (createReport), and after a 429 asks again while it waits; " +
       `then polls getReport every ${POLL_MS / 1000} s, and for each one done gets its document, downloads it, ungzips it and leaves Amazon's bytes as they came under raw/${SOURCE}/<date>/, ` +
       `with its record beside it as <file>.ask.json. It starts no round of polls after ${WAIT_MS / 60_000} minutes, and the round under way then finishes, however long its requests take; a report not done by then is still being made at Amazon, and a later call finds it among the first 100 getReports lists: a dated ask by its dates, an undated one within 30 minutes of the report's creation, one with non-empty reportOptions never (read it by its reportId). Once stopped, it starts no further request; a document already downloaded is kept. ` +
       "Each report's line says done and where, fatal with Amazon's words, cancelled (Amazon made none, as when there was no data), failed with the door's words, or still being made.",
@@ -173,9 +177,10 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
     if (got.ok) listed.push(...((record(got.body)["reports"] as Report[] | undefined) ?? []));
   }
   const taken = new Set<string>();
-  for (const [n, asked] of args.reports.entries()) {
-    const found = match(listed, asked, start, taken);
-    if (found !== undefined) { taken.add(found.reportId); ids[n] = { id: found.reportId, how: "reused", ...(found.processingStatus === undefined ? {} : { status: found.processingStatus }) }; continue; }
+  // Amazon's `429` to createReport ends nothing: every report not yet asked for waits, and is asked for again until the wait ends.
+  let askAt = 0, busy: Extract<Answer, { ok: false }> | undefined;
+  const make = async (n: number, asked: Ask): Promise<void> => {
+    if (ports.now() < askAt) return;
     const made = await ask("POST", `${REPORTS}/reports`, [], {
       reportType: asked.reportType, marketplaceIds: asked.marketplaceIds,
       ...(asked.dataStartTime === undefined ? {} : { dataStartTime: asked.dataStartTime }),
@@ -183,9 +188,15 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
       ...(asked.reportOptions === undefined ? {} : { reportOptions: asked.reportOptions }),
     });
     const id = made.ok ? text(record(made.body)["reportId"]) : undefined;
-    if (id === undefined && stopped()) ends[n] = { state: "stopped", reportType: asked.reportType };
-    else if (id === undefined) ends[n] = { state: "failed", reportType: asked.reportType, step: "createReport", words: made.ok ? "Amazon's answer named no reportId" : made.words };
-    else ids[n] = { id, how: "made" };
+    if (id !== undefined) ids[n] = { id, how: "made" };
+    else if (stopped()) ends[n] = { state: "stopped", reportType: asked.reportType };
+    else if (!made.ok && made.status === 429) { busy = made; askAt = ports.now() + (ports.again ?? AGAIN_MS); }
+    else ends[n] = { state: "failed", reportType: asked.reportType, step: "createReport", ...(made.ok ? { words: "Amazon's answer named no reportId" } : made.status === undefined ? { words: made.words } : { words: made.words, status: made.status }) };
+  };
+  for (const [n, asked] of args.reports.entries()) {
+    const found = match(listed, asked, start, taken);
+    if (found !== undefined) { taken.add(found.reportId); ids[n] = { id: found.reportId, how: "reused", ...(found.processingStatus === undefined ? {} : { status: found.processingStatus }) }; continue; }
+    await make(n, asked);
   }
 
   // Poll every report not ended, together, until each ends or the wait does.
@@ -196,6 +207,7 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
     wait = POLL_MS;
     for (const [n, asked] of args.reports.entries()) {
       if (ends[n] !== undefined) continue;
+      if (ids[n] === undefined) { await make(n, asked); continue; }
       const { id, how } = ids[n]!;
       const got = await ask("GET", `${REPORTS}/reports/${encodeURIComponent(id)}`, []);
       // A poll Amazon refused, a 429 among them, is no news: the next round asks again.
@@ -208,15 +220,18 @@ export async function getReports(ports: Ports, tree: string, args: Args, signal:
   }
   return args.reports.map((asked, n) => ends[n] ?? (stopped()
     ? { state: "stopped", reportType: asked.reportType, ...(ids[n] === undefined ? {} : { reportId: ids[n]!.id }) }
+    : ids[n] === undefined ? { state: "failed", reportType: asked.reportType, step: "createReport", words: busy?.words ?? "HTTP 429", status: 429 }
     : { state: "waiting", reportType: asked.reportType, reportId: ids[n]!.id, status: ids[n]!.status ?? "IN_QUEUE", found: foundBy(asked) }));
 
-  /** A done or fatal report's document: asked for, downloaded at once, ungzipped, and left with its record. */
-  async function fetched(asked: Ask, report: Report, how: "made" | "reused"): Promise<Ended> {
+  /** A done or fatal report's document: asked for, downloaded at once, ungzipped, and left with its record; none where Amazon had no room for the ask. */
+  async function fetched(asked: Ask, report: Report, how: "made" | "reused"): Promise<Ended | undefined> {
     const base = { reportType: asked.reportType, reportId: report.reportId };
     const fatal = report.processingStatus === "FATAL";
     if (report.reportDocumentId === undefined) return fatal ? { state: "fatal", ...base, words: "Amazon gave no document saying why" } : { state: "failed", ...base, step: "getReport", words: "DONE with no reportDocumentId" };
     const halted: Ended = { state: "stopped", ...base };
     const document = await ask("GET", `${REPORTS}/documents/${encodeURIComponent(report.reportDocumentId)}`, []);
+    // Refused for the rate, it is asked for again at the next round.
+    if (!document.ok && document.status === 429) return undefined;
     if (!document.ok) return stopped() ? halted : { state: "failed", ...base, step: "getReportDocument", words: document.words };
     const url = text(record(document.body)["url"]);
     const compression = text(record(document.body)["compressionAlgorithm"]);
