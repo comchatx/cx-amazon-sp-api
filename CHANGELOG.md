@@ -2,7 +2,7 @@
 
 ## 0.1.29
 
-- `developer-profile.md`, beside the skill, has the text for Amazon's developer profile: what is so of ComChatX, by its privacy page, with visible blanks for what only the seller knows. The skill says when to read it.
+- `developer-profile.md`, beside the skill, has the text for Amazon's developer profile: what is so of ComChatX, by its privacy page, with visible blanks for what only the seller knows. The skill names it beside the connections.
 
 ## 0.1.28
 
