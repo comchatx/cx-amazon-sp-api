@@ -2,7 +2,7 @@
 
 ## 0.1.29
 
-- The skill says where what cx reads from the store is kept, ComChatX's own copy included, that store data can go to the model provider, that the three keys are kept encrypted, and that the developer profile is the seller's own declaration to Amazon.
+- `developer-profile.md`, beside the skill, has the text for Amazon's developer profile: what is so of ComChatX, by its privacy page, with visible blanks for what only the seller knows. The skill says when to read it.
 
 ## 0.1.28
 

@@ -59,16 +59,13 @@ it("says a refusal for no working connection means no store is connected, naming
   expect(sentence).toContain(`${manifest.comchatx.nameZh} (${manifest.comchatx.name})`);
 });
 
-it("says beside the connections where the store's data is kept, who else gets it, how the keys are kept, and whose declaration the developer profile is", () => {
-  const connections = SKILL.split("## Origins and connections")[1]!.split("\n## ")[0]!;
-  for (const fact of [
-    "What cx reads from the store is kept in ComChatX's cloud: on cx's computer, and in ComChatX's own copy of each reply, which cx cannot delete and which is deleted with the seller's account.",
-    "When cx calls a model, the information needed for that call, which can include store data, goes to the model provider.",
-    "ComChatX keeps the client id, client secret and refresh token encrypted.",
-    "The developer profile Amazon asks for is the seller's own declaration to Amazon, and how the seller monitors use and how long the seller keeps data, only the seller knows.",
-  ]) expect(connections).toContain(fact);
+it("names, beside the connections, the file with the developer profile's text, whose every open place is a visible blank", () => {
+  expect(SKILL.split("## Origins and connections")[1]!.split("\n## ")[0]).toContain("[developer-profile.md](developer-profile.md)");
+  const text = /```text\n([\s\S]+?)\n```/.exec(readFileSync(join(ROOT, "skills/amazon-sp-api/developer-profile.md"), "utf8"))![1]!;
+  expect(text.split("\n\n").map((part) => part.split("\n")[0])).toEqual(["Use cases", "Who processes the data", "Security"]);
+  expect([...text.matchAll(/\[([A-Z ]+): [^\]]+\]/g)].map((one) => one[1])).toEqual(["FILL IN", "FILL IN", "CHOOSE", "CHOOSE", "FILL IN", "CHOOSE", "FILL IN", "FILL IN", "FILL IN", "FILL IN"]);
+  expect(text.replace(/\[(?:FILL IN|CHOOSE): [^\]]+\]/g, "")).not.toMatch(/[[\]*]/);
 });
-
 it("names the five roles the developer application needs, Amazon Fulfillment among them", () => {
   const listed = /needs (\w+) roles: ([^.]+)\./.exec(DOOR);
   expect(listed?.[1]).toBe("five");
