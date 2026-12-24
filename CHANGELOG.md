@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.29
+
+- The skill says where what cx reads from the store is kept, that it goes to the provider of the model the seller has chosen, that the three keys are kept encrypted, and that the developer profile is the seller's own declaration to Amazon.
+
 ## 0.1.28
 
 - The skill gives the method and path of `patchListingsItem`, which changes one attribute of a listing, and says what Amazon does with attributes left out of `putListingsItem`, the `PUT` on the same path: they may be dropped. A price change was first tried with the wrong method, and refused.

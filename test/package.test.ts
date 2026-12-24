@@ -59,6 +59,16 @@ it("says a refusal for no working connection means no store is connected, naming
   expect(sentence).toContain(`${manifest.comchatx.nameZh} (${manifest.comchatx.name})`);
 });
 
+it("says beside the connections where the store's data is kept, who else gets it, how the keys are kept, and whose declaration the developer profile is", () => {
+  const connections = SKILL.split("## Origins and connections")[1]!.split("\n## ")[0]!;
+  for (const fact of [
+    "What cx reads from the store is kept on cx's computer, in ComChatX's cloud.",
+    "What cx reads also goes to the provider of the model the seller has chosen.",
+    "ComChatX keeps the client id, client secret and refresh token encrypted.",
+    "The developer profile Amazon asks for is the seller's own declaration to Amazon, and how the seller monitors use and how long the seller keeps data, only the seller knows.",
+  ]) expect(connections).toContain(fact);
+});
+
 it("names the five roles the developer application needs, Amazon Fulfillment among them", () => {
   const listed = /needs (\w+) roles: ([^.]+)\./.exec(DOOR);
   expect(listed?.[1]).toBe("five");
