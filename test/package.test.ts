@@ -130,6 +130,8 @@ it("names the call that lists a store's listings, as Amazon's model has it: its 
 it("the skill says how Amazon keeps an offer's minimum price, that accepted is not changed, and that it is no lock; its example is a patch as Amazon takes one", () => {
   const part = SKILL.slice(SKILL.indexOf("## An offer's minimum price\n"), SKILL.indexOf("## Reports\n"));
   for (const said of ["one for each marketplace, currency and audience", "the product type definition says whether a listing has it", "issue `19037`, an `ERROR`", "accepted is not yet changed", "can make the listing inactive", "Whoever may change the price may change or clear it."]) expect(part).toContain(said);
+  // Each operation with its method and path, and Amazon's own words for the PUT: a price sent so could cost the seller the rest of the listing.
+  for (const said of ['`patchListingsItem`, `PATCH /listings/2021-08-01/items/{sellerId}/{sku}`, with `op: "merge"`', "`putListingsItem`, the `PUT` on the same path, \"creates a new or fully updates an existing listings item\"", "existing attributes left out of it may be dropped"]) expect(part).toContain(said);
   const [offer, ...more] = (JSON.parse(/```json\n(.+)\n```/.exec(part)![1]!) as { value: Record<string, unknown>[] }).value;
   expect([more.length, Object.keys(offer!)]).toEqual([0, ["marketplace_id", "currency", "audience", "minimum_seller_allowed_price"]]);
 });
