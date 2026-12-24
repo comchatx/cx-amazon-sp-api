@@ -77,7 +77,7 @@ it("states Amazon's own qualifications: grantless operations outside the seller 
   expect(DOOR).toMatch(/The Usage Plans and Rate Limits page states no `Retry-After` header\./);
   expect(DOOR).toMatch(/the Economics dataset needs Selling Partner Insights/);
   expect(DOOR).not.toMatch(/Brand Analytics for each dataset/);
-  expect(DOOR).toMatch(/except `cancelFulfillmentOrder`, which that page names for Product Listing as well/);
+  expect(DOOR).toMatch(/except `cancelFulfillmentOrder`, `PUT \/fba\/outbound\/2020-07-01\/fulfillmentOrders\/\{sellerFulfillmentOrderId\}\/cancel`, which that page names for Product Listing as well/);
 });
 
 it("gives each of the five Brand Analytics report types Amazon lists its own entry, and marks what was observed but not stated by Amazon", () => {
