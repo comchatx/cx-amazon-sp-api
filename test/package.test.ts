@@ -62,8 +62,8 @@ it("says a refusal for no working connection means no store is connected, naming
 it("says beside the connections where the store's data is kept, who else gets it, how the keys are kept, and whose declaration the developer profile is", () => {
   const connections = SKILL.split("## Origins and connections")[1]!.split("\n## ")[0]!;
   for (const fact of [
-    "What cx reads from the store is kept on cx's computer, in ComChatX's cloud.",
-    "What cx reads also goes to the provider of the model the seller has chosen.",
+    "What cx reads from the store is kept in ComChatX's cloud: on cx's computer, and in ComChatX's own copy of each reply, which cx cannot delete and which is deleted with the seller's account.",
+    "When cx calls a model, the information needed for that call, which can include store data, goes to the model provider.",
     "ComChatX keeps the client id, client secret and refresh token encrypted.",
     "The developer profile Amazon asks for is the seller's own declaration to Amazon, and how the seller monitors use and how long the seller keeps data, only the seller knows.",
   ]) expect(connections).toContain(fact);

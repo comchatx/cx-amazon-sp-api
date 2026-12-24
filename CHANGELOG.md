@@ -2,7 +2,7 @@
 
 ## 0.1.29
 
-- The skill says where what cx reads from the store is kept, that it goes to the provider of the model the seller has chosen, that the three keys are kept encrypted, and that the developer profile is the seller's own declaration to Amazon.
+- The skill says where what cx reads from the store is kept, ComChatX's own copy included, that store data can go to the model provider, that the three keys are kept encrypted, and that the developer profile is the seller's own declaration to Amazon.
 
 ## 0.1.28
 
