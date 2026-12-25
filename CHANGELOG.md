@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.29
+
+- `developer-profile.md`, beside the skill, has the text for Amazon's developer profile: what is so of ComChatX, by its privacy page, with visible blanks for what only the seller knows. The skill names it beside the connections.
+
 ## 0.1.28
 
 - The skill gives the method and path of `patchListingsItem`, which changes one attribute of a listing, and says what Amazon does with attributes left out of `putListingsItem`, the `PUT` on the same path: they may be dropped. A price change was first tried with the wrong method, and refused.
