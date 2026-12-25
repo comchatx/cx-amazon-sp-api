@@ -49,13 +49,14 @@ A page holds at most 20; `pagination.nextToken` goes back as `--query pageToken=
 
 ## An offer's minimum price
 
-Amazon keeps a minimum price for an offer, `minimum_seller_allowed_price` in the listing's `purchasable_offer`, one for each marketplace, currency and audience; the product type definition says whether a listing has it. `patchListingsItem` with `op: "merge"` changes it alone, and `null` in its place clears it:
+Amazon keeps a minimum price for an offer, `minimum_seller_allowed_price` in the listing's `purchasable_offer`, one for each marketplace, currency and audience; the product type definition says whether a listing has it. `patchListingsItem`, `PATCH /listings/2021-08-01/items/{sellerId}/{sku}`, with `op: "merge"` changes it alone, and `null` in its place clears it:
 
 ```json
 {"op":"merge","path":"/attributes/purchasable_offer","value":[{"marketplace_id":"ATVPDKIKX0DER","currency":"USD","audience":"ALL","minimum_seller_allowed_price":[{"schedule":[{"value_with_tax":24}]}]}]}
 ```
 
-- A price below it fails with issue `19037`, an `ERROR`, and the listing is not updated. `mode=VALIDATION_PREVIEW` returns that issue before anything is changed; it can also come after a request was accepted, so accepted is not yet changed, and `getListingsItem` with `includedData=issues` shows it.
+- A price below it fails with issue `19037`, an `ERROR`, and the listing is not updated. `mode=VALIDATION_PREVIEW` returns that issue before anything is changed; it can also come after a request was accepted, so accepted is not yet changed, and `getListingsItem`, the `GET` on the same path, with `includedData=issues` shows it.
+- `putListingsItem`, the `PUT` on the same path, "creates a new or fully updates an existing listings item", and Amazon's guide says that existing attributes left out of it may be dropped: one sent with the offer alone removes the listing's bullet points.
 - A price set below it by hand in Seller Central can make the listing inactive.
 - Whoever may change the price may change or clear it.
 
