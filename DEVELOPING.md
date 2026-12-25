@@ -6,6 +6,13 @@
 pi install npm:cx-amazon-sp-api
 ```
 
+## What a change of a price looks like
+
+`extensions/changes.ts` answers cx-sources' `cx-sources:change-readers:v1` (its `DEVELOPING.md` says how the record is kept).
+
+- A price sent as a feed makes no line: the file goes to Amazon outside `cx raw`, which records no body of it.
+- A price changed again outside cx before Amazon is asked stays `sent` for the day.
+
 ## The report tool
 
 `extensions/report.ts` registers `amazon_sp_api_report`, the package's one tool. It is the Reports API's flow, one call for 1 to 15 reports. Its every request to Amazon is a `cx raw amazon-sp-api … --output <file> --json` run through pi's `exec`, so the door attaches the token and the box holds none; only the document URL Amazon answers is downloaded by the tool itself, as the door says the box does.

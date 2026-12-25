@@ -24,8 +24,8 @@ it("the pinned pi lists the package's skills and templates as its manifest names
   await loader.reload();
   const { skills, diagnostics } = loader.getSkills();
   expect(diagnostics).toEqual([]);
-  expect(manifest.pi).toEqual({ skills: ["./skills"], prompts: ["./prompts"], extensions: ["./extensions/report.ts"] });
-  // Its one extension loads in the pinned pi and registers the report tool, which a helper's session loads as well.
+  expect(manifest.pi).toEqual({ skills: ["./skills"], prompts: ["./prompts"], extensions: ["./extensions/changes.ts", "./extensions/report.ts"] });
+  // Its extensions load in the pinned pi, and one registers the report tool, which a helper's session loads as well.
   const { extensions, errors } = loader.getExtensions();
   expect(errors).toEqual([]);
   expect(extensions.flatMap((extension) => [...extension.tools.keys()])).toEqual(["amazon_sp_api_report"]);
@@ -39,14 +39,14 @@ it("the pinned pi lists the package's skills and templates as its manifest names
   for (const prompt of prompts) expect(prompt.description.trim(), prompt.name).not.toBe("");
 });
 
-it("ships its skills, its templates, its extension, its READMEs and its license, and nothing else", () => {
+it("ships its skills, its templates, its extensions, its page, its READMEs and its license, and nothing else", () => {
   type Packed = { files: { path: string }[] };
   // npm 11 answers a list of packs and npm 12 an object keyed by the package's name.
   const answer = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: ROOT, encoding: "utf8" })) as Packed[] | Record<string, Packed>;
   const packed = Array.isArray(answer) ? answer : Object.values(answer);
-  const shipped = ["skills", "prompts", "extensions"].flatMap((directory) => walk(join(ROOT, directory)).map((path) => relative(ROOT, path)));
+  const shipped = ["skills", "prompts", "extensions", "page"].flatMap((directory) => walk(join(ROOT, directory)).map((path) => relative(ROOT, path)));
   expect(packed[0]!.files.map((file) => file.path).sort()).toEqual(["LICENSE", "README.md", "README.zh-CN.md", "package.json", ...shipped].sort());
-  expect(manifest.files).toEqual(["skills", "prompts", "extensions", "README.zh-CN.md"]);
+  expect(manifest.files).toEqual(["skills", "prompts", "extensions", "page", "README.zh-CN.md"]);
 });
 
 const SKILL = readFileSync(join(ROOT, "skills", "amazon-sp-api", "SKILL.md"), "utf8");
@@ -132,4 +132,11 @@ it("the skill says how Amazon keeps an offer's minimum price, that accepted is n
   for (const said of ["one for each marketplace, currency and audience", "the product type definition says whether a listing has it", "issue `19037`, an `ERROR`", "accepted is not yet changed", "can make the listing inactive", "Whoever may change the price may change or clear it."]) expect(part).toContain(said);
   const [offer, ...more] = (JSON.parse(/```json\n(.+)\n```/.exec(part)![1]!) as { value: Record<string, unknown>[] }).value;
   expect([more.length, Object.keys(offer!)]).toEqual([0, ["marketplace_id", "currency", "audience", "minimum_seller_allowed_price"]]);
+});
+
+it("needs the board and declares its tab, the same one in each of the two Amazon packages, whose page places cx-sources' part", () => {
+  const field = manifest.comchatx as unknown as Record<string, unknown>;
+  expect(field["builds"]).toContain("@comchatx/cx-board");
+  expect(field["board"]).toEqual({ tab: "store-changes", page: "page/changes.html", name: { zh: "cx 的更改", en: "Changes by cx" } });
+  expect(readFileSync(join(ROOT, "page/changes.html"), "utf8")).toContain("<cx-sources-changes></cx-sources-changes>");
 });

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- `extensions/changes.ts` tells cx-sources what a change of a price looks like: the price, Amazon's own minimum and maximum, the sale price and the price for businesses, with the value before it where it was read or set within the hour, and Amazon's reason where it was refused. 15 minutes after a change, then hourly for a day, Amazon is asked whether the price is in force, twenty listings a call.
+- The board gets a tab, 「cx 的更改」 (Changes by cx), which cx-sources draws; the package needs cx-board for it.
+
 ## 0.1.27
 
 - The skill says how Amazon keeps an offer's own minimum price: where it stands, how it is changed alone and cleared, that a price below it fails with issue 19037, before or after the request is accepted, and that a price set below it by hand can make the listing inactive.
