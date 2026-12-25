@@ -1,6 +1,6 @@
 {
   "name": "cx-amazon-sp-api",
-  "version": "0.1.28",
+  "version": "0.2.0",
   "description": "Checks orders, stock and fees, and edits listings and prices.",
   "license": "MIT",
   "author": "ComChatX",
@@ -22,6 +22,7 @@
       "./prompts"
     ],
     "extensions": [
+      "./extensions/changes.ts",
       "./extensions/report.ts"
     ]
   },
@@ -29,6 +30,7 @@
     "skills",
     "prompts",
     "extensions",
+    "page",
     "README.zh-CN.md"
   ],
   "scripts": {
@@ -36,6 +38,17 @@
     "test": "vitest run"
   },
   "comchatx": {
+    "builds": [
+      "@comchatx/cx-board"
+    ],
+    "board": {
+      "tab": "store-changes",
+      "page": "page/changes.html",
+      "name": {
+        "zh": "cx 的更改",
+        "en": "Changes by cx"
+      }
+    },
     "name": "Amazon SP-API",
     "nameZh": "亚马逊卖家接口",
     "about": "查订单、库存和费用，替你改 listing 和价格。",
