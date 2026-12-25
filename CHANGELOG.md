@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.28
+
+- The skill gives the method and path of `patchListingsItem`, which changes one attribute of a listing, and says what Amazon does with attributes left out of `putListingsItem`, the `PUT` on the same path: they may be dropped. A price change was first tried with the wrong method, and refused.
+- `getListingsItem`, and in `references/door.md` `cancelReport`, `listTransactions` and `cancelFulfillmentOrder`, have their method and path too.
+
 ## 0.1.27
 
 - The skill says how Amazon keeps an offer's own minimum price: where it stands, how it is changed alone and cleared, that a price below it fails with issue 19037, before or after the request is accepted, and that a price set below it by hand can make the listing inactive.
