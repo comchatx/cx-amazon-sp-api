@@ -11,7 +11,7 @@ const receipt = (body: unknown, reply: unknown = { sku: SKU, status: "ACCEPTED",
   reply: () => reply,
 });
 const tools = (over: Partial<Tools> = {}): Tools => ({ cx: async () => undefined, recent: () => [], record: () => ({ origin: NA, account: [] }), past: [], ...over });
-const read1 = (at: string, reply: unknown): Receipt => ({ record: { fetched_at: at }, reply: () => reply });
+const read1 = (at: string, reply: unknown, more: object = {}): Receipt => ({ record: { origin: NA, account: [], path: "/listings/2021-08-01/items/A3EXAMPLE", http_status: 200, fetched_at: at, ...more }, reply: () => reply });
 /** Amazon's published answer for a listing, its price and its minimum as set here. */
 const item = (price: number, minimum?: number, issues: readonly object[] = []) => ({
   sku: SKU, summaries: [{ marketplaceId: US, asin: ASIN }], offers: [{ marketplaceId: US, offerType: "B2C", price: { currencyCode: "USD", amount: price.toFixed(2) } }],
@@ -105,4 +105,32 @@ it("hands its reader to cx-sources when that asks, whichever of the two loads fi
   const add = vi.fn<(reader: { readonly source: string; readonly kinds: readonly string[] }) => void>();
   listener!({ add });
   expect(add.mock.calls[0]![0]).toMatchObject({ source: "amazon-sp-api", kinds: ["price", "minimum", "maximum", "sale", "business"] });
+});
+
+it("takes no other shop's price for this shop's, though the SKU and the marketplace are the same", () => {
+  const sent = receipt(patch([offer({ our_price: money(24.5) })])), before = "2026-12-25T09:55:00.000Z", row = { ...SENT, kind: "price", to: 24.5 };
+  const after = (more: object, reply: unknown = item(24.5)) => read(sent, tools({ recent: () => [read1(before, reply, more)] }));
+  const pricing = { payload: [{ status: "Success", SKU }] }, own = { payload: { SKU, MarketplaceID: US, Offers: [{ MyOffer: true, ListingPrice: { Amount: 24.5 } }] } };
+  expect(after({ path: "/listings/2021-08-01/items/A3OTHER" })).toEqual([row]);
+  expect(after({ path: `/listings/2021-08-01/items/A3OTHER/${SKU}` })).toEqual([row]);
+  // A pricing read names no seller: it is the seller's whose connection asked.
+  expect(after({ path: `/products/pricing/v0/listings/${SKU}/offers`, account: [["x-cx-store", "second"]] }, own)).toEqual([row]);
+  expect(after({ origin: "https://sellingpartnerapi-eu.amazon.com" })).toEqual([row]);
+  expect(after({ http_status: 500 })).toEqual([row]);
+  expect(after({}, pricing)).toEqual([row]);
+  // This shop's own, read at the price that is sent: nothing changed.
+  expect(after({})).toEqual([]);
+  expect(after({ path: `/products/pricing/v0/listings/${SKU}/offers` }, own)).toEqual([]);
+  // Nor is another shop's ASIN this one's.
+  const named = (more: Partial<Line>) => read(sent, tools({ past: [line({ on: { type: "listing", name: SKU, asin: ASIN }, kind: "minimum", ...more })] }))[0]?.on;
+  expect(named({ store: "A3OTHER" })).toEqual({ type: "listing", name: SKU });
+  expect(named({ market: CA })).toEqual({ type: "listing", name: SKU });
+  expect(named({})).toEqual({ type: "listing", name: SKU, asin: ASIN });
+});
+
+it("goes on asking for a price after a later one was refused, and not after a later one was sent", () => {
+  const first = line({}), later = (how: "sent" | "refused" | undefined) => line({ at: "2026-12-25T10:20:00.000Z", to: 1, how });
+  expect(open([first, later("refused")])).toEqual([first]);
+  expect(open([first, later("sent")])).toEqual([later("sent")]);
+  expect(open([first, later(undefined)])).toEqual([]);
 });

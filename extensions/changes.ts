@@ -84,11 +84,20 @@ function priceIn(reply: unknown, on: Row["on"], market: string): Readonly<Record
 
 const same = (a: Row, b: Row): boolean => a.kind === b.kind && a.on.name === b.on.name && a.store === b.store && a.market === b.market;
 
+/** Whether a read was of the shop a change was made in: the same connection at the same region, and, where its path names the seller, that seller. */
+function isOfShop(read: Json, change: Json, store: string): boolean {
+  const seller = /^\/listings\/2021-08-01\/items\/([^/]+)/.exec(text(read["path"]) ?? "")?.[1], status = read["http_status"];
+  return read["origin"] === change["origin"] && JSON.stringify(pairs(read["account"])) === JSON.stringify(pairs(change["account"]))
+    && (seller === undefined || decoded(seller) === store) && typeof status === "number" && status < 300;
+}
+
 /** The value a change found, where it was read or set within the hour before: the last of the two, and nothing where that one is not known to be in force. */
-function found(row: Row, at: string, tools: Tools): { readonly from?: unknown } {
+function found(row: Row, change: Json, tools: Tools): { readonly from?: unknown } {
+  const at = change["fetched_at"] as string;
   const own = tools.past.filter((line) => same(line, row) && line.how !== "refused" && line.at <= at && Date.parse(line.at) >= Date.parse(at) - HOUR).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
   for (const { record, reply } of tools.recent(at)) {
     if (own !== undefined && (record["fetched_at"] as string) <= own.at) break;
+    if (!isOfShop(record, change, row.store ?? "")) continue;
     const read = priceIn(reply(), row.on, row.market ?? "");
     if (read !== undefined && row.kind in read) return { from: read[row.kind] };
   }
@@ -102,21 +111,23 @@ export function read({ record, reply }: Receipt, tools: Tools): readonly Row[] {
   const refused = of(answer, "status") === "INVALID" || (typeof status === "number" && status >= 400 && status < 500);
   const why = refused ? refusal(of(answer, "issues")) ?? text(list(of(answer, "issues"))[0]?.["message"]) ?? text(list(of(answer, "errors"))[0]?.["message"]) : undefined;
   const storeName = pairs(record["account"]).find(([name]) => name.toLowerCase() === "x-cx-store")?.[1];
-  const name = decoded(sku!), asin = tools.past.find((line) => line.on.name === name && line.on.asin !== undefined)?.on.asin;
+  const name = decoded(sku!), past = tools.past;
   return offers.flatMap((offer) => priceKinds(offer).map(([kind, to]): Row => {
     const market = text(offer["marketplace_id"]) ?? queryOf(record, "marketplaceIds")?.split(",")[0], currency = text(offer["currency"]);
+    // One SKU can be another listing in another shop, and another ASIN in another marketplace.
+    const asin = past.find((line) => line.on.name === name && line.store === decoded(store!) && line.market === market && line.on.asin !== undefined)?.on.asin;
     const row: Row = {
       kind, on: { type: "listing", name, ...(asin === undefined ? {} : { asin }) }, store: decoded(store!), ...(storeName === undefined ? {} : { storeName }),
       ...(market === undefined ? {} : { market }), ...(market === undefined || COUNTRY[market] === undefined ? {} : { country: COUNTRY[market] }), ...(currency === undefined ? {} : { currency }),
     };
     // A price set to what it was is no change, and no line.
-    return { ...row, ...found(row, record["fetched_at"] as string, tools), to, how: refused ? "refused" : "sent", ...(why === undefined ? {} : { why }) };
+    return { ...row, ...found(row, record, tools), to, how: refused ? "refused" : "sent", ...(why === undefined ? {} : { why }) };
   })).filter((row) => !("from" in row) || row.from !== row.to);
 }
 
-/** A price nobody has seen in force, unless a later one was sent for the same listing: Amazon then answers for that one. */
+/** A price nobody has seen in force, unless a later one was sent for the same listing and not refused: Amazon then answers for that one. */
 export const open = (lines: readonly Line[]): readonly Line[] =>
-  lines.filter((line) => line.how === "sent" && !lines.some((other) => same(other, line) && other.at > line.at));
+  lines.filter((line) => line.how === "sent" && !lines.some((other) => same(other, line) && other.at > line.at && other.how !== "refused"));
 
 const AT_ONCE = 20;
 
