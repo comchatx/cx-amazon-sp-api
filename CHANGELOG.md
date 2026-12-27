@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.30
+
+- The lines for a new Client secret in Settings: Amazon no longer accepts the old one, did not accept the new one, or may take a few minutes to. With them goes the address of Amazon's page on rotating it.
+- `references/door.md` says how long the old client secret works after a rotation, by Amazon's FAQ, and where the new one is saved. It said before that every connection ends at once.
+
 ## 0.1.29
 
 - `developer-profile.md`, beside the skill, has the text for Amazon's developer profile: what is so of ComChatX, by its privacy page, with visible blanks for what only the seller knows. The skill names it beside the connections.
