@@ -23,6 +23,8 @@ Amazon's reference: <https://developer-docs.amazon.com/sp-api>, models at <https
 
 The platform holds the client pair, `client_id` and `client_secret`, and the seller's connections, each a store, its region and its `refresh_token`; the box holds none. A call goes on its origin region's connection; where the region holds several, `--header x-cx-store=<store>` names one, and Amazon never sees it. Without the client pair or that connection, the door refuses `key_required`, naming what is missing, before anything is sent. A request naming `x-amz-access-token` is refused.
 
+The starting text for Amazon's developer profile (开发者资料), with what ComChatX does with the data and the seller's blanks, is in [developer-profile.md](developer-profile.md).
+
 ## Two headers
 
 - `--header x-cx-restricted-data=<data elements>`: the door gets a restricted-data token for exactly this method and path and sends the call on it; the value is Amazon's data elements, comma-separated, or empty.

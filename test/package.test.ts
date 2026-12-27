@@ -59,6 +59,13 @@ it("says a refusal for no working connection means no store is connected, naming
   expect(sentence).toContain(`${manifest.comchatx.nameZh} (${manifest.comchatx.name})`);
 });
 
+it("names, beside the connections, the file with the developer profile's text, whose every open place is a visible blank", () => {
+  expect(SKILL.split("## Origins and connections")[1]!.split("\n## ")[0]).toContain("[developer-profile.md](developer-profile.md)");
+  const text = /```text\n([\s\S]+?)\n```/.exec(readFileSync(join(ROOT, "skills/amazon-sp-api/developer-profile.md"), "utf8"))![1]!;
+  expect(text.split("\n\n").map((part) => part.split("\n")[0])).toEqual(["Use cases", "Who processes the data", "Security"]);
+  expect([...text.matchAll(/\[([A-Z ]+): [^\]]+\]/g)].map((one) => one[1])).toEqual(["FILL IN", "FILL IN", "CHOOSE", "CHOOSE", "CHOOSE", "FILL IN", "CHOOSE", "FILL IN", "FILL IN", "FILL IN", "FILL IN"]);
+  expect(text.replace(/\[(?:FILL IN|CHOOSE): [^\]]+\]/g, "")).not.toMatch(/[[\]*]/);
+});
 it("names the five roles the developer application needs, Amazon Fulfillment among them", () => {
   const listed = /needs (\w+) roles: ([^.]+)\./.exec(DOOR);
   expect(listed?.[1]).toBe("five");
