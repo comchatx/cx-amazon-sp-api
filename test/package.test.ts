@@ -109,7 +109,7 @@ it("declares its source in the shape the platform's catalogue reads: each field'
     expect(Object.keys(declared).every((key) => key === "label" || key === "help"), field).toBe(true);
     expect(words(declared["label"]), field).toBe(true);
   }
-  expect(Object.keys(source.lines)).toEqual(["add", "removedWith", "connect", "canChange", "rows", "checking", "sells", "foundNone", "connected", "refused", "none"]);
+  expect(Object.keys(source.lines)).toEqual(["add", "removedWith", "connect", "canChange", "rows", "checking", "sells", "foundNone", "connected", "refused", "none", "ended", "notTaken", "kept", "notYet"]);
   for (const [place, line] of Object.entries(source.lines)) expect(words(line), place).toBe(true);
   // The catalogue fills a line's one placeholder and refuses a line that holds any other: "Sells in {places}" holds its places once in each language.
   const holds = (line: unknown): readonly string[] => Object.values(line as Record<string, string>).map((said) => [...said.matchAll(/\{([a-z]+)\}/g)].map((one) => one[1]).join());
@@ -117,6 +117,24 @@ it("declares its source in the shape the platform's catalogue reads: each field'
   // Amazon's three regions, each named in English and Chinese, in the door's order.
   expect(Object.keys(source.regions)).toEqual(["na", "eu", "fe"]);
   for (const [region, named] of Object.entries(source.regions)) expect(words(named), region).toBe(true);
+});
+
+it("gives the form for a new Client secret its sentences and Amazon's page on rotating one", () => {
+  const { source } = (JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { comchatx: { source: { help: string; renew?: string; lines: Record<string, unknown> } } }).comchatx;
+  expect([source.renew, source.help]).toEqual(["https://developer-docs.amazon/sp-api/docs/rotating-your-apps-lwa-credentials", "https://developer-docs.amazon/sp-api/docs/self-authorization"]);
+  expect(["ended", "notTaken", "kept", "notYet"].map((line) => source.lines[line])).toEqual([
+    { en: "Amazon no longer accepts this Client secret.", zh: "亚马逊已不接受这个 Client secret。" },
+    { en: "Amazon did not accept this Client secret.", zh: "亚马逊没有通过这个 Client secret。" },
+    { en: "Amazon did not accept this Client secret. The old one is still in use.", zh: "亚马逊没有通过这个 Client secret，原来的仍在使用。" },
+    { en: "Client secret replaced. Amazon may take a few minutes to accept it.", zh: "Client secret 已更换，亚马逊可能几分钟后才接受。" },
+  ]);
+});
+
+it("says how long the old client secret works after a rotation, as Amazon does, and where the new one goes", () => {
+  const part = /## Grantless scopes\n([\s\S]*?)\n## /.exec(DOOR)![1]!;
+  expect(part).toContain("works for up to seven days, in some cases not at all");
+  expect(part).toContain("插件 › 我的 › 亚马逊卖家接口 › 设置 › 更换 Client secret");
+  expect(part).not.toContain("ends every connection");
 });
 
 it("opens the door's Reports with what the report tool does, the Reports API's own facts after it", () => {

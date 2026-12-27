@@ -20,7 +20,7 @@ The Tokens API is the door's own step, and its reply is kept nowhere. A request 
 
 ## Grantless scopes
 
-Amazon's developer page lists three scopes for a client-credentials trade: `sellingpartnerapi::notifications`, `sellingpartnerapi::client_credential:rotation` and `sellingpartnerapi::shipments:track`. After a rotation the new client secret arrives on the developer application's own queue, never in the reply. Rotating the client secret through the door ends every connection until the new secret is saved.
+Amazon's developer page lists three scopes for a client-credentials trade: `sellingpartnerapi::notifications`, `sellingpartnerapi::client_credential:rotation` and `sellingpartnerapi::shipments:track`. After a rotation the new client secret arrives on the developer application's own queue, never in the reply. The old one then works for up to seven days, in some cases not at all; after that Amazon refuses every connection until the new one is saved in 插件 › 我的 › 亚马逊卖家接口 › 设置 › 更换 Client secret.
 
 ## The request and the reply
 
