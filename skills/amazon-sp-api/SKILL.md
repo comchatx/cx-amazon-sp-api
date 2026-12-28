@@ -9,7 +9,9 @@ Amazon SP-API is an open door through `cx raw`; read cx-sources first. The door 
 cx raw amazon-sp-api --origin https://sellingpartnerapi-na.amazon.com --method GET --path /orders/2026-01-01/orders --query marketplaceIds=ATVPDKIKX0DER --query createdAfter=2026-10-01T00:00:00Z
 ```
 
-That is the Orders API's `searchOrders` (2026-01-01), rated 0.0056 requests a second, burst 20, in its model; it takes exactly one of `createdAfter` and `lastUpdatedAfter`. The Orders v0 reads, `/orders/v0/orders` among them, are removed on 2027-03-27.
+Orders `searchOrders` (2026-01-01) defaults to 0.0056 requests/second, burst 20; it takes exactly one of `createdAfter` and `lastUpdatedAfter`. The Orders v0 reads, `/orders/v0/orders` among them, are removed on 2027-03-27.
+
+An offer's featured offer expected price: `getFeaturedOfferExpectedPriceBatch`, `POST /batches/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, in a `--body` file `{"requests":[{"uri":"/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice","method":"GET","marketplaceId":"ATVPDKIKX0DER","sku":"<sku>"}]}`, up to 40 SKUs.
 
 Amazon's reference: <https://developer-docs.amazon.com/sp-api>, models at <https://github.com/amzn/selling-partner-api-models>.
 
@@ -35,7 +37,6 @@ A request names at most one; neither reaches Amazon. The Tokens API is the door'
 ## The door
 
 - The door holds no seller id; listing paths carry one, read from a fee estimate's reply.
-- A `429` is Amazon's answer: the door adds no wait.
 - A `GET` or `HEAD` with a body, `TRACE`, `CONNECT` and `TRACK` are not sent; a path segment `.` or `..` is refused, as is a character outside URL path characters and `%XX` escapes.
 - A document URL in a reply is the box's own download or upload; Amazon keeps a report or feed document URL alive for 5 minutes.
 
