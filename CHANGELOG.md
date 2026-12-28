@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.30
+
+- The skill itself has the address of Amazon's featured offer expected price and the form of its request. It stood in `references/door.md` alone; in our trials cx often asked a wrong address and got a 403. With the line, the first address was right in three runs of three, one model, on a made-up shop.
+
 ## 0.1.29
 
 - `developer-profile.md`, beside the skill, has the text for Amazon's developer profile: what is so of ComChatX, by its privacy page, with visible blanks for what only the seller knows. The skill names it beside the connections.
