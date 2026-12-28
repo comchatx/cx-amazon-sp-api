@@ -11,7 +11,7 @@ cx raw amazon-sp-api --origin https://sellingpartnerapi-na.amazon.com --method G
 
 Orders `searchOrders` (2026-01-01) defaults to 0.0056 requests/second, burst 20; it takes exactly one of `createdAfter` and `lastUpdatedAfter`. The Orders v0 reads, `/orders/v0/orders` among them, are removed on 2027-03-27.
 
-An offer's featured offer expected price: `getFeaturedOfferExpectedPriceBatch`, `POST /batches/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, body `{"requests":[{"uri":"/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice","method":"GET","marketplaceId":"ATVPDKIKX0DER","sku":"<sku>"}]}`, up to 40 SKUs.
+An offer's featured offer expected price: `getFeaturedOfferExpectedPriceBatch`, `POST /batches/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, in a `--body` file `{"requests":[{"uri":"/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice","method":"GET","marketplaceId":"ATVPDKIKX0DER","sku":"<sku>"}]}`, up to 40 SKUs.
 
 Amazon's reference: <https://developer-docs.amazon.com/sp-api>, models at <https://github.com/amzn/selling-partner-api-models>.
 
