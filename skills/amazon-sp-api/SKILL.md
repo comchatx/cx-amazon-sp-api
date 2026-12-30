@@ -9,7 +9,9 @@ Amazon SP-API is an open door through `cx raw`; read cx-sources first. The door 
 cx raw amazon-sp-api --origin https://sellingpartnerapi-na.amazon.com --method GET --path /orders/2026-01-01/orders --query marketplaceIds=ATVPDKIKX0DER --query createdAfter=2026-10-01T00:00:00Z
 ```
 
-That is the Orders API's `searchOrders` (2026-01-01), rated 0.0056 requests a second, burst 20, in its model; it takes exactly one of `createdAfter` and `lastUpdatedAfter`. The Orders v0 reads, `/orders/v0/orders` among them, are removed on 2027-03-27.
+Orders `searchOrders` (2026-01-01) defaults to 0.0056 requests/second, burst 20; it takes exactly one of `createdAfter` and `lastUpdatedAfter`. The Orders v0 reads, `/orders/v0/orders` among them, are removed on 2027-03-27.
+
+An offer's featured offer expected price: `getFeaturedOfferExpectedPriceBatch`, `POST /batches/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice`, in a `--body` file `{"requests":[{"uri":"/products/pricing/2022-05-01/offer/featuredOfferExpectedPrice","method":"GET","marketplaceId":"ATVPDKIKX0DER","sku":"<sku>"}]}`, up to 40 SKUs.
 
 Amazon's reference: <https://developer-docs.amazon.com/sp-api>, models at <https://github.com/amzn/selling-partner-api-models>.
 
@@ -35,7 +37,6 @@ A request names at most one; neither reaches Amazon. The Tokens API is the door'
 ## The door
 
 - The door holds no seller id; listing paths carry one, read from a fee estimate's reply.
-- A `429` is Amazon's answer: the door adds no wait.
 - A `GET` or `HEAD` with a body, `TRACE`, `CONNECT` and `TRACK` are not sent; a path segment `.` or `..` is refused, as is a character outside URL path characters and `%XX` escapes.
 - A document URL in a reply is the box's own download or upload; Amazon keeps a report or feed document URL alive for 5 minutes.
 
@@ -48,6 +49,8 @@ cx raw amazon-sp-api --origin https://sellingpartnerapi-na.amazon.com --method G
 ```
 
 A page holds at most 20; `pagination.nextToken` goes back as `--query pageToken=`. `numberOfResults` counts them all, and at most 1,000 can be paged through; `createdAfter` and `createdBefore` narrow a longer list.
+
+`getItemOffersBatch`, `POST /batches/products/pricing/v0/itemOffers`, answers up to 20 ASINs' offers at once. Each of its `requests` has `uri` `/products/pricing/v0/items/{Asin}/offers`, `method` `GET`, `MarketplaceId` and `ItemCondition`.
 
 ## An offer's minimum price
 
@@ -64,6 +67,6 @@ Amazon keeps a minimum price for an offer, `minimum_seller_allowed_price` in the
 
 ## Reports
 
-The tool `amazon_sp_api_report` gets reports: one call takes 1 to 15 reports, each its `reportType`, `marketplaceIds` and, where the type uses them, `dataStartTime`, `dataEndTime` and `reportOptions`, with the `origin` region and, where the region holds several stores, the `store`. It reuses a report Amazon already made or is making, else asks for it, asks again after a `429` while it waits, waits for all of them together, and lands each one done as Amazon gave it under `raw/amazon-sp-api/<date>/`, its record beside it as `<file>.ask.json`. Every request to Amazon's API goes through `cx raw`; each document is then downloaded from the URL Amazon's reply names. It starts no round of polls after 15 minutes, and the round under way then finishes, however long its requests take. A report still being made then is named with its `reportId`. A later call finds it among the first 100 reports `getReports` lists: a dated ask by its dates, an undated one only within 30 minutes of the report's creation; one with non-empty `reportOptions`, and any Sales and Traffic report, is not found, and is read by its `reportId` with `cx raw`, since asking again makes a new one. Once the call is stopped it starts no further request or download; a document already downloaded is kept, and each report not ended is named stopped. A helper has the tool too.
+The tool `amazon_sp_api_report` gets reports: one call takes 1 to 15 reports, each its `reportType`, `marketplaceIds` and, where the type uses them, `dataStartTime`, `dataEndTime` and `reportOptions`, with the `origin` region and, where the region holds several stores, the `store`. It reuses a report Amazon already made or is making, else asks for it, asks again after a `429` while it waits, waits for all of them together, and lands each one done as Amazon gave it under `raw/amazon-sp-api/<date>/`, its record beside it as `<file>.ask.json`. A report still being made after 15 minutes is named with its `reportId`. A later call finds it among the first 100 reports `getReports` lists: a dated ask by its dates, an undated one only within 30 minutes of the report's creation; one with non-empty `reportOptions`, and any Sales and Traffic report, is not found, and is read by its `reportId` with `cx raw`, since asking again makes a new one. Once the call is stopped it starts no further request or download; a document already downloaded is kept, and each report not ended is named stopped. A helper has the tool too.
 
 Token steps, rates, reports, roles, scopes and failures: [references/door.md](references/door.md).

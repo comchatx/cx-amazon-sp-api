@@ -5,6 +5,19 @@
 - `extensions/changes.ts` tells cx-sources what a change of a price looks like: the price, Amazon's own minimum and maximum, the sale price and the price for businesses, with the value before it where it was read or set within the hour, and Amazon's reason where it was refused. 15 minutes after a change, then hourly for a day, Amazon is asked whether the price is in force, twenty listings a call.
 - The board gets a tab, 「cx 的更改」 (Changes by cx), which cx-sources draws; the package needs cx-board for it.
 
+## 0.1.32
+
+- The lines for a new Client secret in Settings: Amazon no longer accepts the old one, did not accept the new one, or may take a few minutes to. With them goes the address of Amazon's page on rotating it.
+- `references/door.md` says how long the old client secret works after a rotation, by Amazon's FAQ, and where the new one is saved. It said before that every connection ends at once.
+
+## 0.1.31
+
+- The skill names Amazon's request that answers for the offers of up to 20 listings at once. Without the line cx asked for 20 listings one by one in our trial. With it, all 12 checks of six made-up shops asked for the 20 together, with one model. Amazon's own limit on how often it may be asked was not part of the trial.
+
+## 0.1.30
+
+- The skill itself has the address of Amazon's featured offer expected price and the form of its request. It stood in `references/door.md` alone; in our trials cx often asked a wrong address and got a 403. With the line, the first address was right in three runs of three, one model, on a made-up shop.
+
 ## 0.1.29
 
 - `developer-profile.md`, beside the skill, has the text for Amazon's developer profile: what is so of ComChatX, by its privacy page, with visible blanks for what only the seller knows. The skill names it beside the connections.
