@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.31
+
+- The skill names Amazon's request that answers for the offers of up to 20 listings at once. Without the line cx asked for 20 listings one by one in our trial. With it, all 12 checks of six made-up shops asked for the 20 together, with one model. Amazon's own limit on how often it may be asked was not part of the trial.
+
 ## 0.1.30
 
 - The skill itself has the address of Amazon's featured offer expected price and the form of its request. It stood in `references/door.md` alone; in our trials cx often asked a wrong address and got a 403. With the line, the first address was right in three runs of three, one model, on a made-up shop.
