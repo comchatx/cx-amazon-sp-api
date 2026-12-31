@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.32
+
+- The lines for a new Client secret in Settings: Amazon no longer accepts the old one, did not accept the new one, or may take a few minutes to. With them goes the address of Amazon's page on rotating it.
+- `references/door.md` says how long the old client secret works after a rotation, by Amazon's FAQ, and where the new one is saved. It said before that every connection ends at once.
+
 ## 0.1.31
 
 - The skill names Amazon's request that answers for the offers of up to 20 listings at once. Without the line cx asked for 20 listings one by one in our trial. With it, all 12 checks of six made-up shops asked for the 20 together, with one model. Amazon's own limit on how often it may be asked was not part of the trial.

@@ -1,6 +1,6 @@
 {
   "name": "cx-amazon-sp-api",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Checks orders, stock and fees, and edits listings and prices.",
   "license": "MIT",
   "author": "ComChatX",
@@ -75,6 +75,7 @@
     "source": {
       "name": "amazon-sp-api",
       "help": "https://developer-docs.amazon/sp-api/docs/self-authorization",
+      "renew": "https://developer-docs.amazon/sp-api/docs/rotating-your-apps-lwa-credentials",
       "fields": {
         "client_id": {
           "label": {
@@ -139,6 +140,22 @@
         "none": {
           "en": "Amazon listed no marketplace for this store.",
           "zh": "亚马逊没有列出这家店铺的站点。"
+        },
+        "ended": {
+          "en": "Amazon no longer accepts this Client secret.",
+          "zh": "亚马逊已不接受这个 Client secret。"
+        },
+        "notTaken": {
+          "en": "Amazon did not accept this Client secret.",
+          "zh": "亚马逊没有通过这个 Client secret。"
+        },
+        "kept": {
+          "en": "Amazon did not accept this Client secret. The old one is still in use.",
+          "zh": "亚马逊没有通过这个 Client secret，原来的仍在使用。"
+        },
+        "notYet": {
+          "en": "Client secret replaced. Amazon may take a few minutes to accept it.",
+          "zh": "Client secret 已更换，亚马逊可能几分钟后才接受。"
         }
       },
       "regions": {
