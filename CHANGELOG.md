@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- `extensions/changes.ts` tells cx-sources what a change of a price looks like: the price, Amazon's own minimum and maximum, the sale price and the price for businesses, with the value before it where it was read or set within the hour, and Amazon's reason where it was refused. 15 minutes after a change, then hourly for a day, Amazon is asked whether the price is in force, twenty listings a call.
+- The board gets a tab, 「cx 的更改」 (Changes by cx), which cx-sources draws; the package needs cx-board for it.
+- Update cx-sources as well, to 0.3.0: an update of this package does not bring it, and with an older one the tab is empty.
+
 ## 0.1.32
 
 - The lines for a new Client secret in Settings: Amazon no longer accepts the old one, did not accept the new one, or may take a few minutes to. With them goes the address of Amazon's page on rotating it.
